@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW" class="locked">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co; worker-src 'self' blob:; manifest-src 'self'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="same-origin">
+<title>設定與備份</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header><h1>設定與備份</h1><nav aria-label="網站"><a href="index.html">首頁</a><button data-logout>登出</button></nav></header>
+<main>
+<form class="card" id="set"><h2>名稱設定</h2><p class="mut">這些名稱只存在雲端資料庫，不會寫進程式。</p>
+<label for="people">填寫人（一行一個）</label><textarea id="people"></textarea>
+<label for="games">遊戲名稱（一行一個）</label><textarea id="games"></textarea>
+<div class="acts"><button>儲存設定</button></div><p class="msg" id="m1" role="status"></p></form>
+<section class="card"><h2>下載備份</h2><p>把兩個資料庫的內容和圖片存成一個檔案。免費版資料庫沒有自動備份，建議每次大量修改後下載一次。</p>
+<p class="mut">備份檔裡有你的資料，請存在自己的電腦或雲端硬碟，不要放上 GitHub。</p>
+<div class="acts"><button id="dl">下載備份</button></div><p class="msg" id="m2" role="status"></p></section>
+<section class="card"><h2>匯入或還原</h2><p>選擇備份檔。編號相同的資料會換成檔案裡的內容，其他資料不動，也不會刪除。</p>
+<label for="file">備份檔（.json）</label><input id="file" type="file" accept=".json,application/json">
+<div class="acts"><button id="up" disabled>開始匯入</button></div><p class="msg" id="m3" role="status"></p></section>
+</main>
+<script src="config.js"></script>
+<script src="lib-supabase.js"></script>
+<script src="auth.js"></script>
+<script src="store.js"></script>
+<script src="settings.js"></script>
+</body>
+</html>

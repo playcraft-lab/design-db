@@ -1,0 +1,23 @@
+:root{color-scheme:light;--bg:#f4f6f8;--card:#fff;--ink:#1d2939;--mut:#556274;--line:#ccd5df;--main:#1f4fa3;--bad:#b3261e;--ok:#17663a}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+.locked body{visibility:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+header{background:var(--main);color:#fff;padding:14px max(4vw,16px);display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between}
+header h1{font-size:22px;margin:0}header a,header button{color:#fff;background:none;border:1px solid #ffffff80;text-decoration:none;font-weight:500}
+header nav{display:flex;flex-wrap:wrap;gap:8px}
+main{max-width:960px;margin:auto;padding:24px 16px 64px}
+h2{font-size:20px;margin:0 0 8px}p{margin:0 0 12px}.mut{color:var(--mut);font-size:15px}
+.btn,button,header a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 18px;border-radius:8px;font:inherit;font-weight:700;cursor:pointer;border:1px solid var(--main);background:var(--main);color:#fff;text-decoration:none}
+button.plain{background:#fff;color:var(--main)}button:disabled{opacity:.6;cursor:wait}
+:focus-visible{outline:3px solid #ffb400;outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:16px}
+.pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-bottom:16px}
+a.card{color:inherit;text-decoration:none;margin:0}a.card:hover{border-color:var(--main)}a.card h2{color:var(--main)}
+label{display:block;font-weight:700;margin:12px 0 4px}
+input,textarea{width:100%;font:inherit;padding:10px 12px;border:1px solid #8593a5;border-radius:8px;background:#fff;color:inherit}
+textarea{min-height:96px}
+.msg{white-space:pre-line;font-weight:700;margin:14px 0 0}.msg:empty{display:none}.msg.err{color:var(--bad)}.msg.ok{color:var(--ok)}
+.login{max-width:420px;padding-top:8vh}.login button{width:100%;margin-top:18px}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{border:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}th{background:#e8eef7}
+pre{white-space:pre-wrap;background:#eef2f7;border-radius:8px;padding:12px;font:inherit}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}

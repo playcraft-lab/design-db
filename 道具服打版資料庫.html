@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW" class="locked">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co; worker-src 'self' blob:; manifest-src 'self'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="same-origin">
+<title>道具服打版資料庫</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="costume.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+</head><body>
+<header><h1>道具服打版資料庫</h1><nav aria-label="主選單"><a href="index.html">首頁</a><a href="#make">打版</a><a href="#sculpt">圖片建模</a><a href="#library">版型庫</a><a href="#sizes">尺寸表</a><a href="#guide">列印與縫製</a></nav></header>
+<main id="v-make">
+ <section class="pick" aria-label="選版型"><div id="cats" class="scroll"></div></section>
+ <section class="stage">
+  <div class="pane mat3"><div id="v3" aria-label="3D 預覽"></div><div class="tools"><button data-v="0">正面</button><button data-v="1.57">側面</button><button data-v="3.14">背面</button><button data-z="1.25" aria-label="放大">＋</button><button data-z=".8" aria-label="縮小">－</button><button id="bodyBtn" aria-pressed="true">人台</button></div></div>
+  <div class="pane mat2"><div id="v2"></div><p id="picked" aria-live="polite"></p></div>
+ </section>
+ <section class="bar" aria-label="輸出"><div id="sum"></div><div class="acts"><label>縫份 <select id="sa"><option value="0">不加</option><option value=".7">0.7 cm</option><option value="1">1 cm</option><option value="1.5">1.5 cm</option></select></label><label>紙張 <select id="paper"><option value="A4">A4 拼貼</option><option value="A3">A3 拼貼</option><option value="Letter">Letter 拼貼</option><option value="big">大圖輸出（一張）</option></select></label><button id="pdf" class="go">下載列印 PDF</button><button id="svg">SVG</button></div><p id="msg" role="status"></p></section>
+ <section class="form">
+  <div id="who"><h2>誰要穿</h2><div class="seg" id="grp"></div><div class="row"><label id="szL">尺寸<select id="size"></select></label><label id="htL">身高<input id="ht" type="number" inputmode="decimal" min="140" max="205"></label></div><div class="tape" aria-hidden="true"></div><div id="meas"></div><p class="tip" id="estTip"></p><button id="reset">清除自己填的尺寸</button></div>
+  <p id="plushTip" hidden>這款是布偶，尺寸由下方的「完成高度」或寬高決定，不需要量身。</p>
+ </section>
+ <section class="form"><h2 id="stT">款式</h2><div id="prof" hidden></div><div id="params"></div><button id="resetP">款式還原預設</button></section>
+ <section class="form"><h2>縫合檢查</h2><ul id="checks"></ul><h2>做法</h2><ol id="steps"></ol><div id="notes"></div></section>
+ <section class="form save"><h2>我的紀錄</h2><form id="saveF"><label>名稱<input id="saveN" maxlength="40" placeholder="例：小安的熊熊裝"></label><button class="go">存起來</button></form><p class="tip" id="saveT">會存下尺寸和款式，下次點一下就能重新出版。</p><ul id="saved"></ul></section>
+</main>
+<main id="v-sculpt" class="work" hidden>
+ <section class="pick"><div class="steps" id="scSteps"></div></section>
+ <section class="stage">
+  <div class="pane mat2" id="scL"><svg id="sc2" aria-label="輪廓編輯區"></svg><div id="scP" hidden></div><div class="tools top" id="scT2"></div><p id="scHint" aria-live="polite"></p></div>
+  <div class="pane mat3"><div id="sc3" aria-label="3D 造型"></div><div class="tools" id="scT3"><button data-v="0">正面</button><button data-v="1.57">側面</button><button data-v="3.14">背面</button><button data-z="1.25" aria-label="放大">＋</button><button data-z=".8" aria-label="縮小">－</button></div><div id="scBusy" hidden>計算中…</div></div>
+ </section>
+ <section class="bar"><div id="scSum"></div><div class="acts" id="scActs"></div><p id="scMsg" role="status"></p></section>
+ <section class="form wide" id="scA"></section><section class="form wide" id="scB"></section>
+ <input type="file" id="scImg" accept="image/*" hidden><input type="file" id="scObj" accept=".obj,.stl" hidden>
+</main>
+<main id="v-library" hidden><h2 class="big">版型庫</h2><p class="lead">每個版型都是一組公式，不是固定尺碼的圖。點「用這個打版」會帶入目前的身材尺寸。</p><input id="q" type="search" placeholder="搜尋：熊、斗篷、褲子…" aria-label="搜尋版型"><div id="lib"></div><h2>公式與做法參考</h2><p class="lead">版型圖是依公開的打版方法重新計算，沒有複製任何人的紙型檔。</p><ul id="src"></ul></main>
+<main id="v-sizes" hidden><h2 class="big">尺寸表</h2><p class="lead">單位是公分，資料來自 OTTOBRE design 的歐洲尺寸表。成人的背長、手臂長、腿長會依實際身高等比縮放。頸圍、頭圍、上臂圍、股上、手長、腳長若表上沒有，就用比例推估，量身後填入最準。</p><div id="tabs"></div></main>
+<main id="v-guide" hidden><h2 class="big">列印與縫製</h2><div class="cols">
+<div><h3>列印</h3><ol><li>下載 PDF，用 Adobe Reader 或瀏覽器開啟。</li><li>列印比例選「實際大小」或 100%。</li><li>先只印第一頁，量校正方格是不是 5 cm。</li><li>方格正確再印全部，依 A1、A2、B1 的編號拼貼。</li><li>影印店大圖輸出選「大圖輸出（一張）」，紙寬 90 cm。</li></ol></div>
+<div><h3>看懂紙樣</h3><ol><li>外圈實線：裁切線，已含縫份。</li><li>虛線：車縫線。</li><li>紅色鏈線：對摺邊，貼齊布的摺雙處，不剪。</li><li>短線：對合記號，兩片要對齊。</li><li>雙箭頭：布紋方向，平行布邊；毛布讓毛向下。</li></ol></div>
+<div><h3>量身</h3><ul id="how"></ul></div>
+<div><h3>安全</h3><ul><li>兒童衣帽的頭頸部不要用長繩、綁帶，改用魔鬼氈或按釦。</li><li>三歲以下的布偶不要用釦子、塑膠眼珠等小零件。</li><li>戴頭套時要能看、能呼吸、能自己脫下，並常常休息。</li><li>遠離蠟燭與明火，大量毛布和化纖容易燒起來。</li></ul></div></div>
+<p class="lead">3D 圖的圍度來自紙樣，但它不模擬布料重量和皺摺。第一次做某個版型，請先用便宜的布試縫一件。</p></main>
+<script src="config.js"></script>
+<script src="lib-supabase.js"></script>
+<script src="auth.js"></script>
+<script src="cloud-bridge.js"></script>
+<script src="lib-three.js"></script>
+<script src="lib-jspdf.js"></script>
+<script src="data.js"></script><script src="engine.js"></script><script src="dress.js"></script><script src="view3d.js"></script><script src="output.js"></script><script src="sculpt-core.js"></script><script src="sculpt-model.js"></script><script src="app.js"></script><script src="sculpt.js"></script>
+</body></html>
+

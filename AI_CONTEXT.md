@@ -1,0 +1,52 @@
+# AI_CONTEXT.md：設計資料庫 多 AI 協作速查卡
+
+兩個資料庫共用一個網站、一個 Supabase 專案：遊戲設計資料庫、道具服打版資料庫。網頁放在 GitHub Pages，資料放在 Supabase。
+
+## 1. 不可違反的鐵則
+
+1. **個資不進程式庫**：完整規則見 `AGENTS.md` 最上方。
+2. **舊資料完全相容**：不可改名或刪除既有資料表、欄位、瀏覽器儲存名稱（`gamedb.v2`、`costume-` 開頭的項目）。加欄位只能新增，而且程式在欄位不存在時不能壞。
+3. **純前端、零編譯、同層部署**：所有 `.html`、`.js` 放在根目錄，不用 npm 或打包工具。第三方程式庫放在本站的 `lib-*.js`，不從外部網站載入。
+4. **金鑰只放 `config.js`**：只能放專案網址和 `sb_publishable_` 公開金鑰。`sb_secret_`、`service_role`、資料庫密碼絕對不可出現在任何檔案。
+5. **每張資料表都要開保護**：新表一律加進 `資料庫建置.sql` 第 5 節的清單（開 RLS、只給登入者、只放行 `is_app_admin()`）。**絕對不可 `disable row level security`、`grant … to anon`，或把圖片空間改成公開。**
+6. **不用共用密碼**：每個人用自己的帳號登入，不可在程式裡寫通行碼。
+7. **每頁都要登入檢查**：新頁面用 `<html class="locked">`，依序載入 `config.js`、`lib-supabase.js`、`auth.js`，等 `DB.ready` 之後才讀資料。`登入.html` 是唯一例外。
+8. **安全政策（CSP）**：每頁開頭都有一行 `Content-Security-Policy`，禁止行內程式，所以 JS 要寫在 `.js` 檔，不可用 `onclick="…"`。
+9. **顯示使用者輸入的文字要跳脫**：用 `esc()` 或 `textContent`。
+10. **不編造資料**：尺寸表、打版公式要有來源；不確定就問使用者。
+
+## 2. 檔案
+
+| 檔案 | 用途 |
+|---|---|
+| `index.html` | 首頁 |
+| `登入.html`、`login.js` | 登入 |
+| `auth.js` | 登入檢查、`DB.all()` 分頁讀取、`DB.run()` 執行並丟出錯誤 |
+| `遊戲設計資料庫.html`、`game.js`、`game.css` | 角色、謎題、試玩紀錄的畫面。欄位定義在 `game.js` 的 `const T=` |
+| `store.js` | 遊戲資料的雲端讀寫、圖片、備份、還原。加欄位要同時改 `COLS`、`T` 和 SQL |
+| `道具服打版資料庫.html`、`app.js`、`data.js`、`engine.js`、`dress.js`、`view3d.js`、`output.js`、`costume.css` | 打版工具：尺寸表、版型公式、3D、PDF／SVG |
+| `sculpt-core.js`、`sculpt-model.js`、`sculpt.js`、`flat-worker.js` | 圖片建模、拆片、展平 |
+| `cloud-bridge.js` | 打版工具的雲端接頭：提供 `window.claude.use('db'／'user'／'downloads')`，改接 `costume_records` |
+| `設定與備份.html`、`settings.js` | 填寫人與遊戲名稱、備份、還原 |
+| `AI交接紀錄.html`、`handoff.js` | 開工指令，讀改版指南顯示紀錄 |
+| `資料庫建置.sql`、`加入使用者.sql` | 在 Supabase 的 SQL Editor 執行。第二個檔案裡的 email 只在 Supabase 裡填，不可存回來 |
+| `check-privacy.mjs` | 自動個資檢查 |
+
+打版工具在使用者的 Claude 頁面另有一份。從那邊帶入新版時，只覆蓋打版用的 `.js` 和 `costume.css`（原名 `style.css`，最後要保留 `.locked` 那行），不要覆蓋 `道具服打版資料庫.html` 和 `cloud-bridge.js`。覆蓋後要重新檢查個資。
+
+## 3. 資料表
+
+`app_admins`（可用名單，角色 owner／editor，只能在 Supabase 後台改）、`app_settings`、`game_characters`、`game_puzzles`、`game_playtests`、`game_character_puzzle`、`game_playtest_puzzle`、`game_playtest_character`、`costume_records`。圖片在不公開的 `game-images`，用 6 小時有效的網址顯示。
+
+## 4. 免費版要注意
+
+- Supabase 免費專案一週沒人使用會暫停，擁有者到後台按「Restore project（恢復專案）」。
+- 免費版沒有自動備份，大量修改前後請使用者到「設定與備份」下載一份。
+- 後台的「Allow new users to sign up（允許新使用者註冊）」要保持關閉。
+
+## 5. 收工前檢查
+
+1. `node check-privacy.mjs`
+2. 每個改過的 `.js` 跑 `node --check 檔名.js`
+3. 實際打開改過的頁面看一次，電腦和手機寬度都要看
+4. 改版指南補一列

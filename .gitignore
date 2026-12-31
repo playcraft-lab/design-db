@@ -1,0 +1,14 @@
+# 可能含個資的檔案一律不進程式庫
+*.xlsx
+*.xls
+*.csv
+*.docx
+*.pdf
+*.zip
+*.jpg
+*.jpeg
+*.heic
+*備份*.json
+*匯入*.json
+.env*
+node_modules/

@@ -1,0 +1,81 @@
+{
+const $=i=>document.getElementById(i),KEY='costume-draft-v1';
+let S={t:'mascot',g:'kid',k:110,h:{},own:{},p:{},sa:1,paper:'A4',body:true};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+if(!get(S.t))S.t='mascot';if(!SIZES[S.g])S.g='kid';
+const PAL=['#ffd97a','#ff9f8a','#9fd0ff','#ffffff','#f7b8d4','#b8e0d0','#d6c4f5','#ffc48c'];
+let R=null,M=null,est={},sel=null,view=null;
+const body=()=>{const x=sizeFrom(S.g,+S.k,S.g==='kid'?null:+S.h[S.g]||null);let m={...x.m};const o=S.own;
+ // 自己填的主要尺寸要先帶入，再重新推估其餘欄位
+ for(const k in o)m[k]=o[k];for(const k in x.est)if(o[k]==null)delete m[k];est=fill(m,S.g);return m};
+const sizeName=()=>S.g==='kid'?`孩童 ${S.k} cm`:`${SIZES[S.g].label} ${S.k} 號（身高 ${M.height} cm）`;
+const title=()=>get(S.t).plush?get(S.t).name:`${get(S.t).name}　${sizeName()}`;
+const say=s=>$('msg').textContent=s;
+function calc(keep){M=body();const t=get(S.t);try{R=make(S.t,M,S.p[S.t]||{},+S.sa)}catch(e){console.error(e);say('這組尺寸算不出紙樣，請檢查有沒有填錯數字。');return}
+ const ids=[...new Set(R.pieces.map(q=>q.id))],col=Object.fromEntries(ids.map((q,i)=>[q,PAL[i%PAL.length]]));
+ if(t.id==='mascot')ids.forEach(q=>col[q]=/^0(foam|eye)/.test(q)?'#fff':/muz/.test(q)?'#fff1c9':/^0/.test(q)?(+q.slice(-1)%2?'#f9bd4e':'#ffcc66'):/^1/.test(q)?(/back/.test(q)?'#f2a93b':'#ffc659'):/^[23]/.test(q)?'#ff9f8a':'#f2a93b');
+ if(view){const b=S.body&&!R.noBody?mannequin(M,{noHead:R.noHead}):[];view.set(R.solids,b,col,keep)}
+ const L=nest(R.pieces,Math.max(...R.pieces.map(q=>q.bb.w),Math.sqrt(R.pieces.reduce((s,q)=>s+q.bb.w*q.bb.h,0)*1.55)));$('v2').innerHTML=`<svg viewBox="-1 -1 ${L.W+2} ${L.H+2}">${svgPieces(L.items,col,{tab:1,dim:1,fs:Math.max(2,L.H/22),f:Math.max(1,L.H/70)})}</svg>`;
+ const n=S.paper==='big'?1:tiles(R.pieces,S.paper).T.length+1;$('sum').innerHTML=`${esc(title())}<small>${R.pieces.length} 種版片，共裁 ${R.pieces.reduce((s,q)=>s+q.cut,0)} 片。${S.paper==='big'?'一張大圖':n+' 頁 '+S.paper}。150 cm 幅寬的布約 ${Math.max(.3,Math.ceil(R.fabric/10)/10)} 公尺（粗估）</small>`;
+ $('checks').innerHTML=R.checks.map(c=>`<li class="${c.ok?'':'no'}"><span>${c.ok?'✓':'✕'}</span><span>${esc(c.name)}${c.note?'<br>'+esc(c.note):''}</span><span>${c.b===0?c.a+' cm':c.a+(c.min?(c.ok?' ≥ ':' ＜ '):(c.ok?' ＝ ':' ≠ '))+c.b}</span></li>`).join('');
+ $('notes').innerHTML=R.notes.map(s=>`<p>${esc(s)}</p>`).join('')+srcNote(get(S.t),1);pick(R.pieces.some(q=>q.id===sel)?sel:null);
+ try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function pick(id){sel=id;const q=R&&R.pieces.find(q=>q.id===id);document.querySelectorAll('#v2 .pc').forEach(g=>g.classList.toggle('on',g.dataset.id===id));view&&view.hi(id);$('picked').textContent=q?`${q.no} ${q.name}：${cutText(q)}，${q.bb.w.toFixed(1)} × ${q.bb.h.toFixed(1)} cm`:'點一片版片，左邊的 3D 會標出它的位置'}
+function drawPick(){const C={};T_.forEach(t=>(C[t.cat]=C[t.cat]||[]).push(t));$('cats').innerHTML=Object.entries(C).map(([c,l])=>`<div class="cat"><b>${c}</b><div>${l.map(t=>`<button data-t="${t.id}" aria-pressed="${t.id===S.t}">${t.name}</button>`).join('')}</div></div>`).join('')}
+function drawWho(){const pl=get(S.t).plush;$('who').hidden=!!pl;$('plushTip').hidden=!pl;$('grp').innerHTML=Object.entries(SIZES).map(([k,v])=>`<button data-g="${k}" aria-pressed="${k===S.g}">${v.label}</button>`).join('');
+ const Z=SIZES[S.g];$('size').innerHTML=Z.rows.map(r=>`<option value="${r[0]}">${S.g==='kid'?'身高 '+r[0]:'歐碼 '+r[0]+'（胸 '+r[1]+'）'}</option>`).join('');$('size').value=S.k;$('htL').hidden=S.g==='kid';$('ht').value=S.h[S.g]||Z.defH||'';drawMeas()}
+function drawMeas(){M=body();$('meas').innerHTML=MEAS.filter(m=>S.g==='kid'||m[0]!=='height').map(([k,l,h])=>`<label class="${S.own[k]!=null?'own':est[k]?'est':''}" title="${h}"><span>${l}${est[k]?'<small>（推估）</small>':''}</span><input type="number" inputmode="decimal" step=".5" min="3" max="220" id="m-${k}" value="${M[k]}"></label>`).join('');$('estTip').textContent='虛線框是推估值。量了實際尺寸就直接改，紅框代表你填的數字。'}
+// 款式來源與試穿照（照片放在使用者自己的 Dropbox，頁面只放連結）
+const DBX='https://www.dropbox.com/home/'+encodeURIComponent('【道具服版型資料庫】')+'?preview=';
+function srcNote(t,full){const s=t.src;if(!s)return'';const a=`<a href="${DBX+encodeURIComponent(s.file)}" target="_blank" rel="noopener">看試穿照（Dropbox）</a>　<a href="https://www.youtube.com/@Artsycraftdotcom/posts" target="_blank" rel="noopener">Artsy Craft 貼文</a>`;return full?`<p><b>款式來源</b><br>${a}<br>採用圖上的數字：${esc(s.read)}。<br>推算或看不清：${esc(s.guess)}。</p>`:`<small>${a}</small>`}
+function drawParams(){const t=get(S.t),D=defs(S.t,body()),P=S.p[S.t]||{};$('stT').textContent=t.name+'的款式';$('params').innerHTML=t.params.map(q=>{const v=P[q.k]??D[q.k];return q.opts?`<label class="o"><span>${q.label}</span><select id="p-${q.k}">${q.opts.map(o=>`<option value="${o[0]}"${String(o[0])===String(v)?' selected':''}>${o[1]}</option>`).join('')}</select></label>`:`<label><span>${q.label}${/%/.test(q.label)?'':/片數/.test(q.label)?'':/倍數/.test(q.label)?'（倍）':/彎度/.test(q.label)?'（度）':'（cm）'}</span><input type="number" id="p-${q.k}" min="${q.min}" max="${q.max}" step="${q.step}" value="${v}"><input type="range" aria-label="${q.label}" id="r-${q.k}" min="${q.min}" max="${q.max}" step="${q.step}" value="${v}"></label>`}).join('');
+ $('steps').innerHTML=t.steps.map(s=>`<li>${s}</li>`).join('');$('prof').hidden=!t.free;if(t.free)drawProf()}
+function drawProf(){const f=(S.p.free&&S.p.free.prof)||PROF,W=200,H=240,Y=i=>16+i*(H-32)/(f.length-1),X=v=>W/2+v*82,crv=s=>spline(f.map((v,i)=>[W/2+s*v*82,Y(i)]),false,8);
+ $('prof').innerHTML=`<p class="tip">左右拖曳右側的點，捏出側面輪廓。</p><svg viewBox="0 0 ${W} ${H}" role="group" aria-label="輪廓編輯">${`<path d="${pd([...crv(1),...crv(-1).reverse()],0,0,1)}" fill="#ffd97a" stroke="#16213a"/>`}<path d="M${W/2} 6V${H-6}" stroke="#16213a" stroke-dasharray="3 3"/>${f.map((v,i)=>`<circle tabindex="0" role="slider" aria-label="第 ${i+1} 點寬度" aria-valuenow="${Math.round(v*100)}" data-i="${i}" cx="${X(v)}" cy="${Y(i)}" r="8" fill="#d8281c" stroke="#fff" stroke-width="2"/>`).join('')}</svg>`}
+function setProf(i,v){const f=((S.p.free&&S.p.free.prof)||PROF).slice();f[i]=Math.max(0,Math.min(1,v));if(i&&i<f.length-1)f[i]=Math.max(.05,f[i]);(S.p.free=S.p.free||{}).prof=f;drawProf();later()}
+let drag=null;$('prof').addEventListener('pointerdown',e=>{const c=e.target.closest('circle');if(c){drag=+c.dataset.i;e.preventDefault()}});addEventListener('pointermove',e=>{if(drag==null)return;const s=$('prof').querySelector('svg'),p=new DOMPoint(e.clientX,e.clientY).matrixTransform(s.getScreenCTM().inverse());setProf(drag,(p.x-100)/82)});addEventListener('pointerup',()=>drag=null);addEventListener('pointercancel',()=>drag=null);
+$('prof').addEventListener('keydown',e=>{const d={ArrowRight:.03,ArrowLeft:-.03}[e.key],c=e.target.dataset.i;if(d&&c){e.preventDefault();const f=(S.p.free&&S.p.free.prof)||PROF;setProf(+c,f[c]+d);$('prof').querySelector(`[data-i="${c}"]`).focus()}});
+let tm=0;const later=()=>{cancelAnimationFrame(tm);tm=requestAnimationFrame(()=>calc(true))};
+function all(){drawPick();drawWho();drawParams();calc()}
+function choose(t){S.t=t;sel=null;say('');all()}
+$('cats').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){const x=$('cats').scrollLeft;choose(b.dataset.t);$('cats').scrollLeft=x}});
+$('grp').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;S.g=b.dataset.g;S.k={kid:110,woman:38,man:50}[S.g];S.own={};drawWho();drawParams();calc()});
+$('size').addEventListener('change',e=>{S.k=+e.target.value;S.own={};drawMeas();drawParams();calc()});
+$('ht').addEventListener('change',e=>{const v=+e.target.value;if(v>=140&&v<=205){S.h[S.g]=v;drawMeas();drawParams();calc()}else{e.target.value=S.h[S.g]||SIZES[S.g].defH;say('成人身高請填 140 到 205。更矮的身材請選「孩童」。')}});
+$('meas').addEventListener('change',e=>{const k=e.target.id.slice(2),v=+e.target.value,b=sizeFrom(S.g,+S.k,S.h[S.g]).m[k];if(!(v>b*.5&&v<b*1.9)){e.target.value=M[k];say(`${MEAS.find(m=>m[0]===k)[1]}填 ${v||'空白'} 和這個尺碼差太多，請確認單位是公分。`);return}say('');S.own[k]=v;drawMeas();drawParams();calc()});
+$('reset').onclick=()=>{S.own={};drawMeas();drawParams();calc()};$('resetP').onclick=()=>{delete S.p[S.t];drawParams();calc()};
+$('params').addEventListener('input',e=>{const[a,k]=[e.target.id[0],e.target.id.slice(2)],q=get(S.t).params.find(q=>q.k===k);if(!q)return;let v=e.target.value;if(!q.opts){if(v===''||a==='p'&&e.target.type==='number'&&(+v<q.min||+v>q.max))return;v=+v;const o=$((a==='p'?'r-':'p-')+k);o.value=v}(S.p[S.t]=S.p[S.t]||{})[k]=v;later()});
+$('params').addEventListener('change',e=>{const k=e.target.id.slice(2),q=get(S.t).params.find(q=>q.k===k);if(q&&!q.opts&&e.target.type==='number'){let v=Math.max(q.min,Math.min(q.max,+e.target.value||q.min));if(/片數/.test(q.label))v=q.min+Math.round((v-q.min)/q.step)*q.step;e.target.value=v;$('r-'+k).value=v;(S.p[S.t]=S.p[S.t]||{})[k]=v;later()}});
+$('v2').addEventListener('click',e=>{const g=e.target.closest('.pc');pick(g?g.dataset.id:null)});$('v2').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const g=e.target.closest('.pc');if(g){e.preventDefault();pick(g.dataset.id)}}});
+document.querySelector('.tools').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!view)return;if(b.dataset.v)view.view(+b.dataset.v);else if(b.dataset.z)view.zoom(+b.dataset.z);else{S.body=!S.body;b.setAttribute('aria-pressed',S.body);calc(true)}});
+$('sa').value=S.sa;$('paper').value=S.paper;$('sa').onchange=e=>{S.sa=+e.target.value;calc(true)};$('paper').onchange=e=>{S.paper=e.target.value;calc(true)};$('bodyBtn').setAttribute('aria-pressed',S.body);
+// 下載
+let dl;const use=n=>window.claude&&window.claude.use?window.claude.use(n):Promise.resolve(null);const dlP=use('downloads').then(d=>dl=d).catch(()=>null);
+async function save(name,data){if(window.claude&&dl===undefined){say('正在準備下載…');await Promise.race([dlP,new Promise(r=>setTimeout(r,8000))])}
+ if(dl){try{await dl.save({filename:name,data});return true}catch(e){say({declined:'已取消下載。',rate_limited:'前一個下載視窗還開著，請先處理它。',host_unavailable:'手機 App 無法存檔，請改用電腦瀏覽器開啟這一頁。'}[e.code]||'這裡無法下載，請改用電腦瀏覽器登入後開啟這一頁。');return false}}
+ if(window.claude){say('這裡無法下載，請用電腦瀏覽器登入後開啟這一頁。');return false}
+ const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));a.download=name;a.click();return true}
+const fname=()=>title().replace(/[\\/:*?"<>|\s]+/g,'_');
+const meta=()=>{const t=get(S.t),v={...defs(S.t,M),...S.p[S.t]};return{title:title(),size:t.plush?[]:[MEAS.slice(0,7),MEAS.slice(7)].map(a=>a.map(([k,l])=>l+' '+M[k]).join('　')+'　（cm）'),opts:t.params.map(q=>q.label+' '+(q.opts?q.opts.find(o=>String(o[0])===String(v[q.k]))[1]:v[q.k])).join('　')+`　縫份 ${S.sa} cm`}};
+const warn=()=>{const b=R.checks.filter(c=>!c.ok);return b.length?`注意：「${b.map(c=>c.name).join('、')}」沒通過，裁布前請先看縫合檢查。`:''};
+$('pdf').onclick=async()=>{const b=$('pdf');b.disabled=true;say('正在產生 PDF…');await new Promise(r=>setTimeout(r,30));try{await document.fonts.load('700 30px "Noto Sans TC"',title()).catch(()=>{});const{doc,n}=makePDF(R,meta(),S.paper);if(await save(fname()+'_'+S.paper+'.pdf',doc.output('blob')))say(`已產生 ${n} 頁。列印時選「實際大小／100%」，先量第一頁的 5 cm 方格。${warn()}`)}catch(e){console.error(e);say('PDF 產生失敗：'+e.message)}b.disabled=false};
+$('svg').onclick=async()=>{if(await save(fname()+'.svg',svgFile(R,title())))say('SVG 是 1:1 尺寸，可用於雷射切割、割字機或 Illustrator。'+warn())};
+// 紀錄：存在自己的帳號裡，其他人看不到
+let col=null,recs=[];const LS=KEY+'-saved';const lget=()=>{try{return JSON.parse(localStorage.getItem(LS)||'[]')}catch(e){return[]}};
+function drawSaved(){$('saved').innerHTML=recs.length?recs.map((r,i)=>`<li><button data-l="${i}">${esc(r.name)}</button><button data-d="${i}" aria-label="刪除 ${esc(r.name)}">刪除</button></li>`).join(''):'<li class="tip">還沒有紀錄。</li>'}
+recs=lget();drawSaved();
+Promise.all([use('db'),use('user')]).then(async([d,u])=>{if(!d||!u)return;const id=await u.id();if(!id)return;col=d.collection('data/users/'+id);col.onSnapshot(s=>{recs=s.docs.map(x=>({...x.data(),id:x.id})).filter(r=>r.kind==='draft').sort((a,b)=>b.at-a.at);drawSaved()},()=>{$('saveT').textContent='紀錄暫時讀不到，請重新整理。'})}).catch(()=>{});
+$('saveF').onsubmit=async e=>{e.preventDefault();const r={kind:'draft',name:$('saveN').value.trim()||title(),at:Date.now(),s:JSON.stringify({t:S.t,g:S.g,k:S.k,h:S.h,own:S.own,p:{[S.t]:S.p[S.t]||{}},sa:S.sa})},id='d'+r.at;try{if(col)await col.doc(id).set(r);else{recs=[{...r,id},...recs];localStorage.setItem(LS,JSON.stringify(recs));drawSaved()}$('saveN').value='';$('saveT').textContent=col?'已存到你的帳號。':'已存在這台裝置的瀏覽器。'}catch(x){$('saveT').textContent='沒有存成功，請再試一次。'}};
+let arm=null;$('saved').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.l!=null){const x=JSON.parse(recs[b.dataset.l].s);S={...S,...x,p:{...S.p,...x.p}};$('sa').value=S.sa;all();scrollTo({top:0})}else{const r=recs[b.dataset.d];if(arm!==r.id){arm=r.id;b.textContent='確定刪除';return}arm=null;try{if(col)await col.doc(r.id).delete();else{recs=recs.filter(q=>q!==r);localStorage.setItem(LS,JSON.stringify(recs));drawSaved()}}catch(x){$('saveT').textContent='刪除失敗，請再試一次。'}}});
+// 版型庫、尺寸表、說明
+function drawLib(){const q=$('q').value.trim(),m=sizeFrom('kid',122).m,src=Object.fromEntries(SOURCES.map(s=>[s[0],s]));const l=T_.filter(t=>!q||(t.name+t.desc+t.cat).includes(q));$('lib').innerHTML=l.map(t=>{const r=make(t.id,m,{},1),L=nest(r.pieces,Math.max(...r.pieces.map(q=>q.bb.w),Math.sqrt(r.pieces.reduce((s,q)=>s+q.bb.w*q.bb.h,0)*2.2)));return`<article><div class="pic"><svg viewBox="0 0 ${L.W} ${L.H}">${L.items.map(({q,x,y},i)=>`<path d="${pd(q.cutp,x,y,1)}" fill="${PAL[i%8]}"/>`).join('')}</svg></div><h3>${t.name}</h3><p>${t.desc}</p><small>${t.cat}，${r.pieces.length} 種版片。可調：${t.params.map(p=>p.label.replace(' %','')).join('、')}</small>${srcNote(t)}<button data-u="${t.id}">用這個打版</button></article>`}).join('')||'<p>找不到，換個字試試，例如「帽」或「熊」。</p>'}
+$('q').oninput=drawLib;$('lib').addEventListener('click',e=>{const b=e.target.closest('[data-u]');if(b){choose(b.dataset.u);location.hash='make';route()}});
+$('src').innerHTML=SOURCES.map(s=>`<li><a href="${s[2]}">${s[1]}</a><br>${s[3]}</li>`).join('');
+const NM=Object.fromEntries(MEAS);NM.size='歐碼';NM.height='身高';$('tabs').innerHTML=Object.entries(SIZES).map(([g,Z])=>`<h2>${Z.label}${Z.chartH?`（原表身高 ${Z.chartH} cm）`:''}</h2><div class="tw"><table><thead><tr>${Z.cols.map(c=>`<th>${NM[c]}</th>`).join('')}<th></th></tr></thead><tbody>${Z.rows.map(r=>`<tr>${r.map(v=>`<td>${v}</td>`).join('')}<td class="use"><button data-g="${g}" data-k="${r[0]}">套用</button></td></tr>`).join('')}</tbody></table></div>`).join('');
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.g=b.dataset.g;S.k=+b.dataset.k;S.own={};all();location.hash='make';route()}});$('how').innerHTML=MEAS.map(m=>`<li><b>${m[1]}</b>：${m[2]}</li>`).join('');
+let libDone=0;function route(){const h=(location.hash||'#make').slice(1),v=['make','sculpt','library','sizes','guide'].includes(h)?h:'make';for(const x of['make','sculpt','library','sizes','guide'])$('v-'+x).hidden=x!==v;document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));if(v==='library'&&!libDone){libDone=1;drawLib()}}
+addEventListener('hashchange',()=>{route();scrollTo(0,0)});route();
+try{view=makeView($('v3'),pick)}catch(e){$('v3').innerHTML='<p style="padding:20px;color:#16213a">這台裝置無法顯示 3D，紙樣和列印仍可使用。</p>'}
+all();
+window._app={save,get S(){return S},get R(){return R},choose,all,calc,meta};
+}
