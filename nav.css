@@ -1,0 +1,8 @@
+/* 全站導覽列，每一頁共用。電腦顯示完整名稱；手機用短名，一排放得下 */
+.site{display:flex;gap:4px;align-items:stretch;background:#16213a;padding:0 max(3vw,16px);font:500 16px/1.4 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+.site a,.site button{display:flex;align-items:center;justify-content:center;min-height:46px;margin:0;padding:4px 14px;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:#d5deef;font:inherit;text-decoration:none;white-space:pre;cursor:pointer}
+.site a:hover,.site button:hover{color:#fff;background:#ffffff1a}
+.site a[aria-current]{color:#fff;font-weight:700;border-bottom-color:#ffd23c}
+.site button{margin-left:auto}
+.site :focus-visible{outline:3px solid #ffd23c;outline-offset:-3px}
+@media(max-width:760px){.site{gap:0;padding:0 4px;font-size:15px}.site a,.site button{flex:1 0 auto;padding:4px 6px}.site button{margin-left:0}.site span{display:none}}
