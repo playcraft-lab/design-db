@@ -1,6 +1,6 @@
 # AI_CONTEXT.md：設計資料庫 多 AI 協作速查卡
 
-兩個資料庫共用一個網站、一個 Supabase 專案：遊戲設計資料庫、道具服打版資料庫，另有兩邊共用的素材收藏。網頁放在 GitHub Pages，資料放在 Supabase。
+兩個資料庫共用一個網站、一個 Supabase 專案：遊戲設計資料庫、道具服打版資料庫，另有兩邊共用的素材收藏，以及 cosplay 製作單。網頁放在 GitHub Pages，資料放在 Supabase。
 
 ## 1. 不可違反的鐵則
 
@@ -30,6 +30,8 @@
 | `sculpt-core.js`、`sculpt-model.js`、`sculpt.js`、`flat-worker.js` | 圖片建模、拆片、展平 |
 | `photos.js` | 道具服試穿照：匯入（ZIP 或圖片，檔名開頭 `01_`～`14_` 對應 `dress.js` 的 `src.file`）、滑鼠移過去的縮圖、放大。照片存在 `game-images` 的 `costume/款式id.jpg`，**不可放進程式庫** |
 | `素材收藏.html`、`materials.js`、`materials.css` | 素材收藏：連結、圖片、標籤、筆記。一筆素材是 `app_settings` 的一列，key 為 `material:編號`，內容格式看 `clean()`；圖片在 `game-images` 的 `materials/`。`#add=`（書籤按鈕）、`#u=`（iPhone 捷徑）、`#shared`（安卓分享）是使用者手機和瀏覽器裡已設定好的入口，**檔名和這三個寫法都不可改**。這頁的 CSP 多放行 `i.ytimg.com`，只用來顯示 YouTube 封面 |
+| `cosplay製作.html`、`cosplay.js`、`cosplay.css` | cosplay 製作單：參考圖、部件（看到的、推算的、材料、做法、安全、對應版型）、進度。一份是 `app_settings` 的一列，key 為 `cosplay:編號`，格式看 `clean()`；圖片在 `game-images` 的 `cosplay/`。**網站不會看圖**：使用者把圖傳給 AI，AI 依頁面上「複製給 AI 的說明」（`prompt()`）的格式產生 `.json`，使用者再匯入。分析檔與角色圖只給使用者，**不可放進程式庫** |
+| `cosplay-patterns.js` | cosplay 版型：羽織、制服外套、百褶裙、襪套／靴套、草履、假髮、刀劍。寫法和 `dress.js` 相同，打版頁與 cosplay 頁都會載入 |
 | `manifest.webmanifest`、`sw.js`、`icon-*.png` | 讓安卓手機可以安裝素材收藏並出現在「分享」清單。`sw.js` 只接分享內容，不快取網頁，不可加快取 |
 | `cloud-bridge.js` | 打版工具的雲端接頭：提供 `window.claude.use('db'／'user'／'downloads')`，改接 `costume_records` |
 | `設定與備份.html`、`settings.js` | 填寫人與遊戲名稱、備份、還原 |
@@ -37,11 +39,11 @@
 | `資料庫建置.sql`、`加入使用者.sql` | 在 Supabase 的 SQL Editor 執行。第二個檔案裡的 email 只在 Supabase 裡填，不可存回來 |
 | `check-privacy.mjs` | 自動個資檢查 |
 
-打版工具在使用者的 Claude 頁面另有一份。從那邊帶入新版時，只覆蓋打版用的 `.js` 和 `costume.css`（原名 `style.css`，最後要保留 `.locked` 那行），不要覆蓋 `道具服打版資料庫.html` 和 `cloud-bridge.js`。覆蓋後要重新檢查個資。「打版」頁的款式分類（`app.js` 的 `GROUPS`、`costume.css` 的 `.grps`／`.opts`）和電腦 80% 顯示只在這個網站有，帶入新版時要保留；新增款式時把 id 加進 `GROUPS`。`app.js` 裡呼叫 `Photos` 的三處也要保留。
+打版工具在使用者的 Claude 頁面另有一份。從那邊帶入新版時，只覆蓋打版用的 `.js` 和 `costume.css`（原名 `style.css`，最後要保留 `.locked` 那行），不要覆蓋 `道具服打版資料庫.html` 和 `cloud-bridge.js`。覆蓋後要重新檢查個資。「打版」頁的款式分類（`app.js` 的 `GROUPS`、`costume.css` 的 `.grps`／`.opts`）和電腦 80% 顯示只在這個網站有，帶入新版時要保留；新增款式時把 id 加進 `GROUPS`。`app.js` 裡呼叫 `Photos` 的三處也要保留。cosplay 頁用 `#open=` 帶款式和尺寸過來（`app.js` 的 `incoming()`），以及 `R.arm`（人台手臂角度）、`R.tint`（指定顏色）也要保留。
 
 ## 3. 資料表
 
-`app_admins`（可用名單，角色 owner／editor，只能在 Supabase 後台改）、`app_settings`（設定，以及 `material:` 開頭的素材；讀設定時要指定 key，不要整張讀）、`game_characters`、`game_puzzles`、`game_playtests`、`game_character_puzzle`、`game_playtest_puzzle`、`game_playtest_character`、`costume_records`。圖片在不公開的 `game-images`，用 6 小時有效的網址顯示。
+`app_admins`（可用名單，角色 owner／editor，只能在 Supabase 後台改）、`app_settings`（設定，以及 `material:` 開頭的素材、`cosplay:` 開頭的製作單；讀設定時要指定 key，不要整張讀）、`game_characters`、`game_puzzles`、`game_playtests`、`game_character_puzzle`、`game_playtest_puzzle`、`game_playtest_character`、`costume_records`。圖片在不公開的 `game-images`，用 6 小時有效的網址顯示。
 
 ## 4. 免費版要注意
 
