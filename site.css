@@ -21,3 +21,5 @@ textarea{min-height:96px}
 .tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{border:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}th{background:#e8eef7}
 pre{white-space:pre-wrap;background:#eef2f7;border-radius:8px;padding:12px;font:inherit}
 .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+/* 電腦預設顯示 80%，和遊戲、道具服頁一樣大；版面寬度換算回原本的寬度。手機維持原大小 */
+@media(min-width:900px){html{zoom:.8}main:not(.login){max-width:1200px}}
