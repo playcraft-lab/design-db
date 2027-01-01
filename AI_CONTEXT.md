@@ -1,6 +1,6 @@
 # AI_CONTEXT.md：設計資料庫 多 AI 協作速查卡
 
-兩個資料庫共用一個網站、一個 Supabase 專案：遊戲設計資料庫、道具服打版資料庫。網頁放在 GitHub Pages，資料放在 Supabase。
+兩個資料庫共用一個網站、一個 Supabase 專案：遊戲設計資料庫、道具服打版資料庫，另有兩邊共用的素材收藏。網頁放在 GitHub Pages，資料放在 Supabase。
 
 ## 1. 不可違反的鐵則
 
@@ -28,6 +28,8 @@
 | `道具服打版資料庫.html`、`app.js`、`data.js`、`engine.js`、`dress.js`、`view3d.js`、`output.js`、`costume.css` | 打版工具：尺寸表、版型公式、3D、PDF／SVG |
 | `sculpt-core.js`、`sculpt-model.js`、`sculpt.js`、`flat-worker.js` | 圖片建模、拆片、展平 |
 | `photos.js` | 道具服試穿照：匯入（ZIP 或圖片，檔名開頭 `01_`～`14_` 對應 `dress.js` 的 `src.file`）、滑鼠移過去的縮圖、放大。照片存在 `game-images` 的 `costume/款式id.jpg`，**不可放進程式庫** |
+| `素材收藏.html`、`materials.js`、`materials.css` | 素材收藏：連結、圖片、標籤、筆記。一筆素材是 `app_settings` 的一列，key 為 `material:編號`，內容格式看 `clean()`；圖片在 `game-images` 的 `materials/`。`#add=`（書籤按鈕）、`#u=`（iPhone 捷徑）、`#shared`（安卓分享）是使用者手機和瀏覽器裡已設定好的入口，**檔名和這三個寫法都不可改**。這頁的 CSP 多放行 `i.ytimg.com`，只用來顯示 YouTube 封面 |
+| `manifest.webmanifest`、`sw.js`、`icon-*.png` | 讓安卓手機可以安裝素材收藏並出現在「分享」清單。`sw.js` 只接分享內容，不快取網頁，不可加快取 |
 | `cloud-bridge.js` | 打版工具的雲端接頭：提供 `window.claude.use('db'／'user'／'downloads')`，改接 `costume_records` |
 | `設定與備份.html`、`settings.js` | 填寫人與遊戲名稱、備份、還原 |
 | `AI交接紀錄.html`、`handoff.js` | 開工指令，讀改版指南顯示紀錄 |
@@ -38,7 +40,7 @@
 
 ## 3. 資料表
 
-`app_admins`（可用名單，角色 owner／editor，只能在 Supabase 後台改）、`app_settings`、`game_characters`、`game_puzzles`、`game_playtests`、`game_character_puzzle`、`game_playtest_puzzle`、`game_playtest_character`、`costume_records`。圖片在不公開的 `game-images`，用 6 小時有效的網址顯示。
+`app_admins`（可用名單，角色 owner／editor，只能在 Supabase 後台改）、`app_settings`（設定，以及 `material:` 開頭的素材；讀設定時要指定 key，不要整張讀）、`game_characters`、`game_puzzles`、`game_playtests`、`game_character_puzzle`、`game_playtest_puzzle`、`game_playtest_character`、`costume_records`。圖片在不公開的 `game-images`，用 6 小時有效的網址顯示。
 
 ## 4. 免費版要注意
 

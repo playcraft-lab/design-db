@@ -1,0 +1,30 @@
+/* 素材收藏頁，接在 site.css 後面 */
+main{max-width:1200px}
+.add form{display:flex;flex-wrap:wrap;gap:10px}.add input{flex:1 1 260px}
+.add .acts{margin-top:10px}
+.find{display:grid;gap:10px;margin:24px 0 16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:#fff;color:var(--ink);border-color:#8593a5;border-radius:99px;padding:6px 16px;font-weight:500}
+.chip[aria-pressed=true]{background:var(--main);border-color:var(--main);color:#fff;font-weight:700}
+#mats{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(210px,46%),1fr));gap:14px}#mats>p{grid-column:1/-1}
+.mat{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;text-align:left;padding:0;background:var(--card);color:var(--ink);border-color:var(--line);border-radius:12px;overflow:hidden}
+.mat:hover{border-color:var(--main)}
+.mat img,.blank{width:100%;aspect-ratio:4/3;object-fit:cover;background:#e8eef7}
+.blank{display:grid;place-items:center;color:var(--mut);font-weight:500;padding:8px;overflow-wrap:anywhere}
+.mat strong{padding:10px 12px 0;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.mat small{padding:2px 12px 12px;color:var(--mut);font-weight:400;font-size:14px}
+dialog{width:min(640px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow-y:auto;border:0;border-radius:12px;padding:20px;color:var(--ink);background:var(--card)}
+dialog::backdrop{background:#101828a6}
+dialog h2{outline:0;overflow-wrap:anywhere}
+.lab{font-weight:700;margin:14px 0 6px}
+#fPics{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}#fPics:not(:empty){margin-bottom:10px}
+#fPics div{display:grid;gap:6px}#fPics img{width:100%;height:110px;object-fit:cover;border-radius:8px}#fPics small{color:var(--mut)}
+.end{position:sticky;z-index:1;bottom:-20px;background:var(--card);padding:12px 0;margin-bottom:-12px}.end .big{flex:1}
+figure{margin:0 0 14px}figure img{display:block;max-width:100%;max-height:70vh;margin:0 auto 8px;border-radius:8px}
+#vNote{white-space:pre-line;overflow-wrap:anywhere}#vInfo{overflow-wrap:anywhere}
+.del{background:#fff;color:var(--bad);border-color:var(--bad)}
+#same{color:var(--bad);margin:6px 0 0}
+#help{margin-top:32px}#help details{border-top:1px solid var(--line);padding:6px 0}#help summary{cursor:pointer;font-weight:700;padding:10px 0;min-height:44px}
+#help li{margin-bottom:8px}#mark{cursor:grab}
+.copy{display:flex;gap:8px;margin-top:6px}.copy button{flex:none}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:8px;padding:12px 18px;z-index:9;width:max-content;max-width:calc(100vw - 32px)}

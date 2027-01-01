@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW" class="locked">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co https://i.ytimg.com; connect-src 'self' https://*.supabase.co; worker-src 'self' blob:; manifest-src 'self'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="same-origin">
+<title>素材收藏</title>
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="materials.css">
+</head>
+<body>
+<header><h1>素材收藏</h1><nav aria-label="網站"><a href="index.html">首頁</a><button data-logout>登出</button></nav></header>
+<main>
+<section class="card add"><h2>收藏新的素材</h2><p class="mut">影片貼連結，圖片可以直接貼上、選檔案，電腦也能拖進來。</p>
+<form id="quickF"><input id="quick" type="text" inputmode="url" autocomplete="off" aria-label="影片或網頁的連結" placeholder="貼上影片或網頁的連結"><button>收藏連結</button></form>
+<div class="acts"><button id="pick" class="plain">選圖片或截圖</button><button id="paste" class="plain">貼上剛複製的內容</button></div>
+<input id="pickF" type="file" accept="image/*" multiple hidden></section>
+<div class="find"><input id="q" type="search" aria-label="搜尋素材" placeholder="找標題、標籤、筆記" autocomplete="off">
+<div class="chips" id="uses" role="group" aria-label="用在哪裡"></div><div class="chips" id="kinds" role="group" aria-label="種類"></div></div>
+<div id="mats"><p class="mut">讀取中…</p></div>
+<section class="card" id="help">
+<details id="hAnd"><summary>安卓手機：用「分享」直接存進來</summary>
+<ol><li>用 Chrome 打開這一頁，按下面的「安裝到手機」。沒看到按鈕時，按右上角三個點，選「加到主畫面」再選「安裝」。</li><li>之後看到影片或圖片，按「分享」，選「素材收藏」。</li><li>確認後按「存起來」。</li></ol>
+<button id="install" hidden>安裝到手機</button></details>
+<details id="hIos"><summary>iPhone：用「分享」存連結</summary>
+<p>只要設定一次。圖片請先存到照片或截圖，再回到這一頁按「選圖片或截圖」。</p>
+<ol><li>打開 iPhone 內建的「捷徑」App，按右上角「＋」，名稱改成「素材收藏」。</li><li>加入動作「文字」，先貼上下面這段，再緊接著插入變數「捷徑輸入」，中間不要有空格。<div class="copy"><input id="iosUrl" readonly aria-label="捷徑要用的文字"><button id="iosCopy" class="plain">複製</button></div></li><li>再加入動作「打開 URL」。</li><li>按下方的 ⓘ，打開「在分享表單中顯示」。回到捷徑，把最上面接收的內容改成只有「URL」。</li><li>之後看到影片，按「分享」，選「素材收藏」。</li></ol></details>
+<details id="hPc"><summary>電腦：在任何網頁按一下就收藏</summary>
+<ol><li>按 Ctrl＋Shift＋B（Mac 是 Command＋Shift＋B）顯示書籤列。</li><li>按住這個按鈕，拖到書籤列：<br><a class="btn" id="mark" draggable="true">收藏素材</a></li><li>之後看到影片或網頁，按書籤列上的「收藏素材」，標題和連結會自動填好。</li><li>只要圖片時，在圖片上按右鍵選「複製圖片」，回到這一頁按 Ctrl＋V。</li></ol></details>
+</section>
+</main>
+<dialog id="edit" aria-labelledby="fH"><form id="editF" novalidate><h2 id="fH" tabindex="-1" autofocus></h2>
+<label for="fUrl">連結</label><input id="fUrl" type="text" inputmode="url" autocomplete="off" placeholder="https://"><p id="same" role="status" hidden></p>
+<p class="lab">圖片</p><div id="fPics"></div><button type="button" id="fAdd" class="plain">加圖片或截圖</button>
+<label for="fTitle">標題</label><input id="fTitle" type="text" autocomplete="off" placeholder="可以不填">
+<p class="lab">用在哪裡</p><div class="chips" id="fUses"></div>
+<p class="lab">種類</p><div class="chips" id="fKinds"></div>
+<label for="fTags">標籤</label><input id="fTags" type="text" autocomplete="off" placeholder="用空格分開，例如：翅膀 絨毛">
+<label for="fNote">筆記</label><textarea id="fNote" placeholder="喜歡哪裡？想用在什麼地方？"></textarea>
+<div class="end"><p class="msg err" id="err" role="alert"></p><div class="acts"><button type="button" class="plain" id="fNo">取消</button><button class="big" id="fGo">存起來</button></div></div></form></dialog>
+<dialog id="view" aria-labelledby="vT"><h2 id="vT"></h2><p class="mut" id="vInfo"></p><div id="vPics"></div><p id="vNote"></p>
+<div class="acts"><a class="btn" id="vGo" target="_blank" rel="noopener noreferrer"></a><button class="plain" id="vEdit">修改</button><button class="del" id="vDel">刪除</button><button class="plain" id="vNo">關閉</button></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="config.js"></script>
+<script src="lib-supabase.js"></script>
+<script src="auth.js"></script>
+<script src="materials.js"></script>
+</body>
+</html>

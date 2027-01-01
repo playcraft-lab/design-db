@@ -47,7 +47,8 @@ window.Store = (function () {
   }
   async function settings() {
     var s = {};
-    (await DB.all('app_settings', [['key']])).forEach(function (r) { s[r.key] = r.value; });
+    // 素材收藏也存在這張表（material: 開頭），這裡只讀設定
+    (await DB.run(from('app_settings').select('key,value').in('key', ['people', 'games']))).forEach(function (r) { s[r.key] = r.value; });
     var list = function (v) { return Array.isArray(v) ? v.map(String).filter(Boolean) : []; };
     return { people: list(s.people).length ? list(s.people) : ['我'], games: list(s.games) };
   }
@@ -118,7 +119,14 @@ window.Store = (function () {
     // 道具服試穿照
     var photos = {};
     for (var id of await Photos.ids()) { try { photos[id] = await dataUrl(await Photos.get(id)); } catch (e) { miss++; } }
-    return { missing: miss, file: { format: 'design-db-backup', version: 1, made_at: new Date().toISOString(), settings: { people: x.people, games: x.games }, game: D, costume: costume, photos: photos } };
+    // 素材收藏
+    var materials = await Materials.all();
+    for (var m of materials) {
+      var pics = [];
+      for (var p of m.images) { try { pics.push(await dataUrl(await Materials.get(p))); } catch (e) { miss++; } }
+      m.images = pics;
+    }
+    return { missing: miss, file: { format: 'design-db-backup', version: 1, made_at: new Date().toISOString(), settings: { people: x.people, games: x.games }, game: D, costume: costume, photos: photos, materials: materials } };
   }
   function parse(text) {
     var f; try { f = JSON.parse(text); } catch (e) { throw new Error('這不是備份檔，請重新選擇。'); }
@@ -140,7 +148,11 @@ window.Store = (function () {
     });
     var photos = f.photos || {};
     for (var id in photos) if (!/^[a-z0-9-]{1,40}$/.test(id) || !/^data:image\/jpeg;base64,/.test(photos[id])) bad();
-    return { settings: f.settings || {}, game: D, costume: costume, photos: photos };
+    var materials = (f.materials || []).map(function (m) {
+      if (!ID.test(m.id) || (m.images || []).some(function (x) { return !/^data:image\/jpeg;base64,/.test(x); })) bad();
+      return Materials.clean(m.id, m);
+    });
+    return { settings: f.settings || {}, game: D, costume: costume, photos: photos, materials: materials };
   }
   async function restore(p, step) {
     var cur = (await load()).data, next = JSON.parse(JSON.stringify(cur)), replaced = empty(), n = 0;
@@ -161,6 +173,14 @@ window.Store = (function () {
     for (var part of chunk(p.costume, 100)) await DB.run(from('costume_records').upsert(part));
     var k = 0;
     for (var id in p.photos) { step('上傳試穿照 ' + (++k)); await Photos.put(id, toBlob(p.photos[id])); }
+    var had = new Map((p.materials.length ? await Materials.all() : []).map(function (m) { return [m.id, m.images]; }));
+    for (var m of p.materials) {
+      step('匯入素材 ' + (m.title || m.url || m.id));
+      var pics = [];
+      for (var x of m.images) pics.push(await Materials.put(toBlob(x), m.id));
+      await Materials.write(Object.assign({}, m, { images: pics }));
+      Materials.wipe(had.get(m.id) || []);
+    }
     var s = {};
     ['people', 'games'].forEach(function (k) { if (Array.isArray(p.settings[k]) && p.settings[k].length) s[k] = p.settings[k].map(String); });
     if (Object.keys(s).length) await saveSettings(s);
