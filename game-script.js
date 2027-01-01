@@ -152,10 +152,10 @@ window.GameScripts = (function () {
   }
   function drawList() {
     var l = L.filter(X.inScope);
-    $('sc').innerHTML = '<div class="bar"><button class="go" data-do="new">新增劇本</button></div><div class="scripts">' + (l.map(function (c) {
+    $('sc').innerHTML = '<div class="bar"><button class="go" data-do="new">新增劇本</button><button data-do="import">匯入劇本</button></div><div class="scripts">' + (l.map(function (c) {
       var u = urls[pics([c]).find(Boolean)];
       return '<a class="card" href="#script=' + esc(c.id) + '">' + (u ? '<img loading="lazy" src="' + esc(u) + '" alt="">' : '<span class="blank">還沒有圖</span>') + '<div><strong>' + esc(c.title || '沒有名稱') + '</strong><span>' + esc([c.game, size(c)].filter(Boolean).join('，')) + '</span></div></a>';
-    }).join('') || '<p class="none">' + (L.length ? '這個分類還沒有劇本。' : '這裡還是空的，按「新增劇本」開始。') + '</p>') + '</div>';
+    }).join('') || '<p class="none">' + '這款遊戲還沒有劇本。按「新增劇本」從頭寫，或按「匯入劇本」。' + '</p>') + '</div>';
   }
   function options(list, on) { return list.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === on ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join(''); }
   function drawOne(fresh) {
@@ -278,12 +278,43 @@ window.GameScripts = (function () {
     b.disabled = true; try { await write(c); L.unshift(c); $('newD').close(); X.count(); location.hash = 'script=' + c.id; } catch (x) { console.error(x); $('nM').textContent = '沒有存成功，請確認網路後再試一次。'; } b.disabled = false;
   };
 
+  // ── 匯入文字劇本 ──
+  // 井字號開頭，或「第一幕」「場景二」這種標題行，是新的一幕
+  var HEAD = /^(?:#{1,4}\s*(.+)|[【\[]?((?:第\s*[一二三四五六七八九十百\d]+\s*[幕場景]|場景\s*[一二三四五六七八九十百\d]+|序幕|尾聲)(?![^：:\s】\]])[^。！？!?]{0,60}))$/;
+  function parseText(text) {
+    var title = '', note = [], scenes = [], now = null;
+    String(text || '').replace(/^\uFEFF/, '').split(/\r?\n/).forEach(function (l) {
+      l = l.trim(); if (!l) return;
+      var t = !now && l.replace(/^#+\s*/, '').match(/^(?:劇名|劇本名稱)\s*[：:]\s*(.+)$/); if (t) { title = t[1].replace(/[《》]/g, ''); return; }
+      var h = l.match(HEAD); if (h) { scenes.push(now = { title: (h[1] || h[2]).replace(/[【】\[\]]/g, ' ').trim().slice(0, 100), text: [] }); return; }
+      (now ? now.text : note).push(l);
+    });
+    if (!scenes.length && note.length) { scenes = [{ title: '第一幕', text: note }]; note = []; }
+    return { title: title.slice(0, 100), note: note.join('\n'), extra: Math.max(0, scenes.length - MAX), scenes: scenes.slice(0, MAX).map(function (s) { return { id: uid('s'), title: s.title, text: s.text.join('\n') }; }) };
+  }
+  function openImport() { $('inT').value = ''; $('inF').value = ''; $('inM').textContent = ''; seen(); $('inD').showModal(); }
+  function seen() { var r = parseText($('inT').value); $('inS').textContent = r.scenes.length ? '讀到 ' + size(r) + (r.title ? '，劇名「' + r.title + '」' : '') + (r.extra ? '。最多 ' + MAX + ' 幕，後面 ' + r.extra + ' 幕不會放進去' : '') : ''; return r; }
+  $('inT').oninput = function () { $('inM').textContent = ''; seen(); };
+  $('inF').onchange = async function () {
+    var f = this.files[0]; $('inM').textContent = ''; if (!f) return;
+    if (/\.json$/i.test(f.name)) { this.value = ''; $('inM').textContent = '遊戲的劇本檔（.json）還不能匯入，等遊戲的格式定好就會加上。這個檔案請先留著。'; return; }
+    if (!/\.(txt|md)$/i.test(f.name)) { this.value = ''; $('inM').textContent = '這裡只能讀文字檔（.txt）。Word 或 PDF 請打開後全選複製，再貼到下面。'; return; }
+    // 記事本存的繁體中文檔可能是 Big5 或 UTF-16
+    var b = new Uint8Array(await f.arrayBuffer()), t; if (b[0] === 0xff && b[1] === 0xfe) t = new TextDecoder('utf-16le').decode(b); else try { t = new TextDecoder('utf-8', { fatal: true }).decode(b); } catch (e) { t = new TextDecoder('big5').decode(b); }
+    $('inT').value = t; seen();
+  };
+  $('inForm').onsubmit = async function (e) {
+    e.preventDefault(); var r = seen(), g = X.pick(), b = this.querySelector('.go'); if (!r.scenes.length) { $('inM').textContent = '請先選檔案，或貼上劇本文字。'; return; }
+    var c = clean(uid('g'), { title: r.title || (g ? g + '的劇本' : '匯入的劇本'), game: g, note: r.note, at: Date.now(), scenes: r.scenes });
+    b.disabled = true; try { await write(c); L.unshift(c); $('inD').close(); location.hash = 'script=' + c.id; X.toast('匯入完成，原本的劇本沒有變'); } catch (x) { console.error(x); $('inM').textContent = '沒有存成功，請確認網路後再試一次。'; } b.disabled = false;
+  };
+
   // ── 按鈕 ──
   document.addEventListener('click', function (e) { var b = e.target.closest('[data-close]'); if (b) b.closest('dialog').close(); });
   var SURE = { kill: function () { return V && V.length ? '確定刪除？' + V.length + ' 個版本也會一起刪掉，不能復原' : '確定刪除，不能復原'; }, drop: '確定刪除這一版，不能復原', rm: '確定刪除這一幕', nopic: '確定拿掉', untrack: '確定移除' };
   $('sc').onclick = async function (e) {
     var b = e.target.closest('[data-do]'); if (!b) return; var d = b.dataset.do;
-    if (d === 'new') return openNew(); if (!cur) return;
+    if (d === 'new') return openNew(); if (d === 'import') return openImport(); if (!cur) return;
     if (SURE[d] && !b.dataset.sure) { var was = b.textContent; b.dataset.sure = '1'; b.textContent = typeof SURE[d] === 'string' ? SURE[d] : SURE[d](); setTimeout(function () { if (b.isConnected && !b.disabled) { b.dataset.sure = ''; b.textContent = was; } }, 6000); return; }
     var id = cur.id, at = function (q, k) { var x = b.closest(q); return x && x.dataset[k]; }, sid = at('.scene', 's'), tid = at('.track', 't'), t = tid && cur.tracks.find(function (x) { return x.id === tid; }), v = V && V.find(function (x) { return x.id === at('.ver', 'ver'); }), old = [];
     if (d === 'pic') return choose('image/*', false, function (l) { setPic(id, sid, l[0]); });
@@ -327,7 +358,7 @@ window.GameScripts = (function () {
   });
   $('sc').addEventListener('change', function (e) {
     var x = e.target, v = x.value, d = x.dataset; if (!cur) return;
-    if (x.id === 'scG') return void change(function (c) { c.game = v; }, true).then(X.count).catch(fail);
+    if (x.id === 'scG') return void change(function (c) { c.game = v; }, true).then(function () { X.setGame(v); X.count(); }).catch(fail);
     if ('music' in d) { var s = x.closest('.scene').dataset.s; return void change(function (c) { c.scenes.forEach(function (o) { if (o.id === s) o.music = v; }); }, true).catch(fail); }
     if ('vol' in d || 'loop' in d) { var t = x.closest('.track').dataset.t, vol = 'vol' in d; if (vol && listen && listen.id === t) listen.a.volume = v / 100; change(function (c) { c.tracks.forEach(function (o) { if (o.id === t) o[vol ? 'vol' : 'loop'] = vol ? +v : x.checked; }); }, true).catch(fail); }
   });
