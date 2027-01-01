@@ -27,13 +27,14 @@
 | `store.js` | 遊戲資料的雲端讀寫、圖片、備份、還原。加欄位要同時改 `COLS`、`T` 和 SQL |
 | `道具服打版資料庫.html`、`app.js`、`data.js`、`engine.js`、`dress.js`、`view3d.js`、`output.js`、`costume.css` | 打版工具：尺寸表、版型公式、3D、PDF／SVG |
 | `sculpt-core.js`、`sculpt-model.js`、`sculpt.js`、`flat-worker.js` | 圖片建模、拆片、展平 |
+| `photos.js` | 道具服試穿照：匯入（ZIP 或圖片，檔名開頭 `01_`～`14_` 對應 `dress.js` 的 `src.file`）、滑鼠移過去的縮圖、放大。照片存在 `game-images` 的 `costume/款式id.jpg`，**不可放進程式庫** |
 | `cloud-bridge.js` | 打版工具的雲端接頭：提供 `window.claude.use('db'／'user'／'downloads')`，改接 `costume_records` |
 | `設定與備份.html`、`settings.js` | 填寫人與遊戲名稱、備份、還原 |
 | `AI交接紀錄.html`、`handoff.js` | 開工指令，讀改版指南顯示紀錄 |
 | `資料庫建置.sql`、`加入使用者.sql` | 在 Supabase 的 SQL Editor 執行。第二個檔案裡的 email 只在 Supabase 裡填，不可存回來 |
 | `check-privacy.mjs` | 自動個資檢查 |
 
-打版工具在使用者的 Claude 頁面另有一份。從那邊帶入新版時，只覆蓋打版用的 `.js` 和 `costume.css`（原名 `style.css`，最後要保留 `.locked` 那行），不要覆蓋 `道具服打版資料庫.html` 和 `cloud-bridge.js`。覆蓋後要重新檢查個資。「打版」頁的款式分類（`app.js` 的 `GROUPS`、`costume.css` 的 `.grps`／`.opts`）和電腦 80% 顯示只在這個網站有，帶入新版時要保留；新增款式時把 id 加進 `GROUPS`。
+打版工具在使用者的 Claude 頁面另有一份。從那邊帶入新版時，只覆蓋打版用的 `.js` 和 `costume.css`（原名 `style.css`，最後要保留 `.locked` 那行），不要覆蓋 `道具服打版資料庫.html` 和 `cloud-bridge.js`。覆蓋後要重新檢查個資。「打版」頁的款式分類（`app.js` 的 `GROUPS`、`costume.css` 的 `.grps`／`.opts`）和電腦 80% 顯示只在這個網站有，帶入新版時要保留；新增款式時把 id 加進 `GROUPS`。`app.js` 裡呼叫 `Photos` 的三處也要保留。
 
 ## 3. 資料表
 

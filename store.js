@@ -104,17 +104,21 @@ window.Store = (function () {
   }
 
   // ── 備份與還原 ──
+  function dataUrl(blob) { return new Promise(function (ok, no) { var fr = new FileReader(); fr.onload = function () { ok(fr.result); }; fr.onerror = no; fr.readAsDataURL(blob); }); }
   async function backup() {
     var x = await load(), D = x.data, miss = 0;
     for (var t in COLS) for (var r of D[t]) if (r.image) {
       try {
         var f = await DB.client.storage.from(BUCKET).download(r.image);
         if (f.error) throw f.error;
-        r.image = await new Promise(function (ok, no) { var fr = new FileReader(); fr.onload = function () { ok(fr.result); }; fr.onerror = no; fr.readAsDataURL(f.data); });
+        r.image = await dataUrl(f.data);
       } catch (e) { r.image = ''; miss++; }
     }
     var costume = (await DB.all('costume_records', [['at'], ['id']])).map(function (r) { return { id: r.id, kind: r.kind, name: r.name, at: r.at, s: r.s }; });
-    return { missing: miss, file: { format: 'design-db-backup', version: 1, made_at: new Date().toISOString(), settings: { people: x.people, games: x.games }, game: D, costume: costume } };
+    // 道具服試穿照
+    var photos = {};
+    for (var id of await Photos.ids()) { try { photos[id] = await dataUrl(await Photos.get(id)); } catch (e) { miss++; } }
+    return { missing: miss, file: { format: 'design-db-backup', version: 1, made_at: new Date().toISOString(), settings: { people: x.people, games: x.games }, game: D, costume: costume, photos: photos } };
   }
   function parse(text) {
     var f; try { f = JSON.parse(text); } catch (e) { throw new Error('這不是備份檔，請重新選擇。'); }
@@ -134,7 +138,9 @@ window.Store = (function () {
       JSON.parse(r.s);
       return { id: r.id, kind: r.kind, name: String(r.name || ''), at: Number(r.at) || 0, s: r.s };
     });
-    return { settings: f.settings || {}, game: D, costume: costume };
+    var photos = f.photos || {};
+    for (var id in photos) if (!/^[a-z0-9-]{1,40}$/.test(id) || !/^data:image\/jpeg;base64,/.test(photos[id])) bad();
+    return { settings: f.settings || {}, game: D, costume: costume, photos: photos };
   }
   async function restore(p, step) {
     var cur = (await load()).data, next = JSON.parse(JSON.stringify(cur)), replaced = empty(), n = 0;
@@ -153,6 +159,8 @@ window.Store = (function () {
     step('寫入資料');
     await write(cur, next);
     for (var part of chunk(p.costume, 100)) await DB.run(from('costume_records').upsert(part));
+    var k = 0;
+    for (var id in p.photos) { step('上傳試穿照 ' + (++k)); await Photos.put(id, toBlob(p.photos[id])); }
     var s = {};
     ['people', 'games'].forEach(function (k) { if (Array.isArray(p.settings[k]) && p.settings[k].length) s[k] = p.settings[k].map(String); });
     if (Object.keys(s).length) await saveSettings(s);
