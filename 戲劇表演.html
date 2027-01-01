@@ -18,19 +18,21 @@
 <main id="home">
 <section class="card"><h2>準備一齣戲</h2>
 <p class="mut">把場景圖片、字幕和音樂放在一起，做成全螢幕的網頁簡報。演出時按空白鍵就換下一句字幕，一句一句跟著孩子走。</p>
-<div class="acts"><button id="add">新增一齣戲</button><button id="ask" class="plain">請 AI 寫劇本</button><button id="in" class="plain">匯入劇本或字幕</button></div></section>
+<div class="acts"><button id="add">新增一齣戲</button><button id="ask" class="plain">請 AI 寫劇本</button><button id="in" class="plain">匯入劇本或字幕</button><button id="show" class="plain">匯入演出檔</button></div><input id="showF" type="file" accept=".html,.htm,text/html" hidden></section>
 <div id="shows"><p class="mut">讀取中…</p></div>
+<section class="card saved"><h2>保存的演出檔</h2><p class="mut">做好的演出檔都留在這裡，換電腦登入也能播放或下載。<span id="used"></span></p><div id="files"></div></section>
 </main>
 <main id="one" hidden>
-<div class="acts top"><button id="back" class="plain">回全部的戲</button><button id="play">開始演出</button><button id="dl" class="plain">下載演出檔（不用網路）</button><button id="print" class="plain">列印劇本</button><button id="oAsk" class="plain">請 AI 改劇本</button><button id="oDel" class="del">刪除</button></div>
+<div class="acts top"><button id="back" class="plain">回全部的戲</button><button id="play">開始演出</button><button id="dl" class="plain">做成演出檔（下載並保存）</button><button id="print" class="plain">列印劇本</button><button id="oAsk" class="plain">請 AI 改劇本</button><button id="oDel" class="del">刪除</button></div>
 <input id="oT" maxlength="100" autocomplete="off" aria-label="劇名" placeholder="劇名">
 <p class="stat"><span id="sum"></span><span id="saved" role="status"></span></p>
 <div class="cols"><aside>
 <section class="card"><h3>放進材料</h3><p class="mut">Canva 下載 PNG 或 JPG；PowerPoint 用「另存新檔」選 JPEG，存全部投影片。圖片會照檔名順序排好。</p>
 <div class="acts"><button id="pic">放場景圖片</button><button id="oIn" class="plain">匯入劇本或字幕</button></div>
 <input id="picF" type="file" accept="image/png,image/jpeg,image/webp,.zip" multiple hidden></section>
-<section class="card"><h3>音樂</h3><p class="mut">音樂檔只存在這台裝置的瀏覽器。換電腦演出時，請用「下載演出檔」，音樂會一起帶走。</p>
-<div class="acts"><button id="song" class="plain">加音樂</button></div><input id="songF" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.html" multiple hidden><div id="tracks"></div></section>
+<section class="card"><h3>音樂</h3><p class="mut">音樂檔先存在這台裝置的瀏覽器。按「做成演出檔」後，音樂會包在裡面，一起保存到資料庫。</p>
+<div class="acts"><button id="song" class="plain">加音樂</button><button id="fetch" hidden>從保存的演出檔取回音樂</button></div><input id="songF" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.html" multiple hidden><div id="tracks"></div></section>
+<section class="card"><h3>保存的演出檔</h3><p class="mut">修改劇本後要再做一次，才會有新的版本。</p><div id="mine"></div></section>
 <section class="card"><h3>字幕樣子</h3><label for="size">字的大小</label><select id="size"><option value="s">中</option><option value="m">大</option><option value="l">特大</option></select><label class="ck"><input type="checkbox" id="names">字幕前面顯示角色名稱</label></section>
 <section class="card"><h3>每個角色有幾句</h3><ul id="who"></ul></section>
 <section class="card"><label for="oN"><b>角色表和備註</b></label><p class="mut">請寫角色名稱，不要寫孩子的名字。</p><textarea id="oN"></textarea></section>
