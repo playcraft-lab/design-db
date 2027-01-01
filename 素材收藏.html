@@ -2,7 +2,7 @@
 <html lang="zh-Hant-TW" class="locked">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co https://i.ytimg.com; connect-src 'self' https://*.supabase.co; worker-src 'self' blob:; manifest-src 'self'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co https://i.ytimg.com; connect-src 'self' https://*.supabase.co https://www.youtube.com; worker-src 'self' blob:; manifest-src 'self'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="same-origin">
@@ -21,7 +21,9 @@
 <section class="card add"><h2>收藏新的素材</h2><p class="mut">影片貼連結，圖片可以直接貼上、選檔案，電腦也能拖進來。</p>
 <form id="quickF"><input id="quick" type="text" inputmode="url" autocomplete="off" aria-label="影片或網頁的連結" placeholder="貼上影片或網頁的連結"><button>收藏連結</button></form>
 <div class="acts"><button id="pick" class="plain">選圖片或截圖</button><button id="paste" class="plain">貼上剛複製的內容</button></div>
+<div class="acts"><button id="manyL" class="plain">批次存連結</button><button id="manyS" class="plain">批次存截圖</button></div>
 <input id="pickF" type="file" accept="image/*" multiple hidden></section>
+<section class="card" id="done" role="status" hidden><p id="doneT"></p><div class="acts"><button id="doneOk" class="plain">知道了</button><button id="doneX" class="del">取消這次匯入</button></div></section>
 <div class="find"><input id="q" type="search" aria-label="搜尋素材" placeholder="找標題、標籤、筆記" autocomplete="off">
 <div class="chips" id="uses" role="group" aria-label="用在哪裡"></div><div class="chips" id="kinds" role="group" aria-label="種類"></div></div>
 <div id="mats"><p class="mut">讀取中…</p></div>
@@ -29,6 +31,9 @@
 <details id="hAnd"><summary>安卓手機：用「分享」直接存進來</summary>
 <ol><li>用 Chrome 打開這一頁，按下面的「安裝到手機」。沒看到按鈕時，按右上角三個點，選「加到主畫面」再選「安裝」。</li><li>之後看到影片或圖片，按「分享」，選「素材收藏」。</li><li>確認後按「存起來」。</li></ol>
 <button id="install" hidden>安裝到手機</button></details>
+<details id="hOld"><summary>把以前存的連結一次搬進來</summary>
+<p>按上面的「批次存連結」，再依來源選一種做法。已經收藏過的會自動略過。</p>
+<ul><li>YouTube 播放清單：到 Google 的「匯出你的資料」（takeout.google.com），只勾選 YouTube，內容只勾選播放清單，下載後直接選那個 .zip 檔。清單名稱會變成標籤。</li><li>LINE：打開聊天室，按右上角選單，進入「設定」，選「傳送聊天記錄」，存成文字檔再選進來。只會留下連結，不會存對話和人名。</li><li>OneNote：打開頁面，全選、複製，貼進格子裡，按「找出連結」。</li></ul></details>
 <details id="hIos"><summary>iPhone：用「分享」存連結</summary>
 <p>只要設定一次。圖片請先存到照片或截圖，再回到這一頁按「選圖片或截圖」。</p>
 <ol><li>打開 iPhone 內建的「捷徑」App，按右上角「＋」，名稱改成「素材收藏」。</li><li>加入動作「文字」，先貼上下面這段，再緊接著插入變數「捷徑輸入」，中間不要有空格。<div class="copy"><input id="iosUrl" readonly aria-label="捷徑要用的文字"><button id="iosCopy" class="plain">複製</button></div></li><li>再加入動作「打開 URL」。</li><li>按下方的 ⓘ，打開「在分享表單中顯示」。回到捷徑，把最上面接收的內容改成只有「URL」。</li><li>之後看到影片，按「分享」，選「素材收藏」。</li></ol></details>
@@ -45,12 +50,27 @@
 <label for="fTags">標籤</label><input id="fTags" type="text" autocomplete="off" placeholder="用空格分開，例如：翅膀 絨毛">
 <label for="fNote">筆記</label><textarea id="fNote" placeholder="喜歡哪裡？想用在什麼地方？"></textarea>
 <div class="end"><p class="msg err" id="err" role="alert"></p><div class="acts"><button type="button" class="plain" id="fNo">取消</button><button class="big" id="fGo">存起來</button></div></div></form></dialog>
+<dialog id="batch" aria-labelledby="bH"><h2 id="bH" tabindex="-1" autofocus></h2>
+<div id="bLinks"><p class="mut">貼上一大段文字，或選檔案（LINE 聊天記錄、YouTube 匯出檔），會自動找出裡面所有連結。</p>
+<label for="bText">貼上文字</label><textarea id="bText" placeholder="可以一次貼很多行"></textarea>
+<div class="acts"><button type="button" id="bFind">找出連結</button><button type="button" id="bFile" class="plain">選檔案</button></div><input id="bFileF" type="file" accept=".txt,.csv,.zip,text/plain,text/csv,application/zip" multiple hidden>
+<div id="bTools" class="acts"><button type="button" id="bAll" class="plain">全選或全不選</button><button type="button" id="bVid" class="plain">只勾選影片</button></div>
+<div id="bList"></div></div>
+<div id="bShots"><p class="mut">一次最多 50 張。在相簿裡長按第一張，再點其他張，就能選很多張。</p>
+<button type="button" id="bPick" class="plain">選截圖</button><input id="bPickF" type="file" accept="image/*" multiple hidden>
+<div class="how"><label><input type="radio" name="bHow" id="bEach" checked> 一張圖存成一筆</label><label><input type="radio" name="bHow" id="bOne"> 全部合成一筆（最多 12 張）</label></div>
+<div id="bPics"></div></div>
+<p class="lab">用在哪裡</p><div class="chips" id="bUses"></div>
+<label for="bTags">標籤</label><input id="bTags" type="text" autocomplete="off" placeholder="這一批都會加上，例如：背心 版型圖">
+<div class="end"><p class="msg" id="bMsg" role="status"></p><div class="acts"><button type="button" class="plain" id="bNo">關閉</button><button type="button" class="big" id="bGo">存起來</button></div></div></dialog>
 <dialog id="view" aria-labelledby="vT"><h2 id="vT"></h2><p class="mut" id="vInfo"></p><div id="vPics"></div><p id="vNote"></p>
 <div class="acts"><a class="btn" id="vGo" target="_blank" rel="noopener noreferrer"></a><button class="plain" id="vEdit">修改</button><button class="del" id="vDel">刪除</button><button class="plain" id="vNo">關閉</button></div></dialog>
 <div id="toast" role="status" hidden></div>
 <script src="config.js"></script>
 <script src="lib-supabase.js"></script>
 <script src="auth.js"></script>
+<script src="photos.js"></script>
 <script src="materials.js"></script>
+<script src="batch.js"></script>
 </body>
 </html>

@@ -20,7 +20,7 @@
 
 | 檔案 | 用途 |
 |---|---|
-| `index.html` | 首頁 |
+| `index.html` | 所有資料庫的共用入口（使用者 2027-01-01 決定：共用入口、資料不搬）。老庄、全人、TRIZ、AI 新知、機器人是別的網站，這裡只放連結，各自登入；個案等據點資料不可搬進來 |
 | `nav.js`、`nav.css` | 全站導覽列，除了登入頁每頁都有，含「登出」。新頁面加進 `nav.js` 的 `PAGES`。各頁自己的分頁（例如打版工具）放在頁面標題旁，不要混在一起 |
 | `登入.html`、`login.js` | 登入 |
 | `auth.js` | 登入檢查、`DB.all()` 分頁讀取、`DB.run()` 執行並丟出錯誤 |
@@ -30,12 +30,13 @@
 | `sculpt-core.js`、`sculpt-model.js`、`sculpt.js`、`flat-worker.js` | 圖片建模、拆片、展平 |
 | `photos.js` | 道具服試穿照：匯入（ZIP 或圖片，檔名開頭 `01_`～`14_` 對應 `dress.js` 的 `src.file`）、滑鼠移過去的縮圖、放大。照片存在 `game-images` 的 `costume/款式id.jpg`，**不可放進程式庫** |
 | `素材收藏.html`、`materials.js`、`materials.css` | 素材收藏：連結、圖片、標籤、筆記。一筆素材是 `app_settings` 的一列，key 為 `material:編號`，內容格式看 `clean()`；圖片在 `game-images` 的 `materials/`。`#add=`（書籤按鈕）、`#u=`（iPhone 捷徑）、`#shared`（安卓分享）是使用者手機和瀏覽器裡已設定好的入口，**檔名和這三個寫法都不可改**。這頁的 CSP 多放行 `i.ytimg.com`，只用來顯示 YouTube 封面 |
+| `batch.js` | 素材收藏的批次存連結、批次存截圖、取消這次匯入。LINE 記錄和 YouTube 匯出檔只在瀏覽器裡讀，**只可存連結，不可存對話或人名**。`#batch`、`#shots`、`#use=用途` 是首頁用的入口。影片名稱向 YouTube 查詢（CSP 多放行 `www.youtube.com`），只送影片網址 |
 | `cosplay製作.html`、`cosplay.js`、`cosplay.css` | cosplay 製作單：參考圖、部件（看到的、推算的、材料、做法、安全、對應版型）、進度。一份是 `app_settings` 的一列，key 為 `cosplay:編號`，格式看 `clean()`；圖片在 `game-images` 的 `cosplay/`。**網站不會看圖**：使用者把圖傳給 AI，AI 依頁面上「複製給 AI 的說明」（`prompt()`）的格式產生 `.json`，使用者再匯入。分析檔與角色圖只給使用者，**不可放進程式庫** |
 | `cosplay-patterns.js` | cosplay 版型：羽織、制服外套、百褶裙、襪套／靴套、草履、假髮、刀劍。寫法和 `dress.js` 相同，打版頁與 cosplay 頁都會載入 |
 | `戲劇表演.html`、`stage.js`、`stage.css` | 戲劇表演：場景圖、字幕、音樂、AI 寫劇本。一齣戲是 `app_settings` 的一列，key 為 `stage:編號`，格式看 `clean()`；場景圖在 `game-images` 的 `stage/`。音樂檔在使用者瀏覽器的 IndexedDB（`stage-music`，名稱不可改），因為圖片空間只收 5 MB 以下的圖片。**做好的演出檔**（含音樂）壓縮後切段存在 `app_settings`：`stagefile:編號` 是說明、`stagepart:編號:段` 是內容，總量上限 200 MB（免費資料庫共 500 MB，超過整個網站可能被暫停服務，不可調高）。匯入演出檔只讀資料（`unpack()`），不可執行或原樣保存別人的 html。字幕直接存成文字（一行一句，寫法看 `stage-player.js` 的 `cues()`），`script()` 負責把整份劇本分場。**網站不會自己寫劇本**：`prompt()` 產生說明，使用者貼給 AI 再貼回來。劇本、圖片、音樂、演出檔**不可放進程式庫** |
 | `stage-player.js` | 演出播放器和操作台。網站播放與下載的演出檔共用同一份，整份會寫進演出檔，所以不可依賴其他檔案、不可連網。演出畫面不套用 80% 縮小 |
 | `looks.js` | 打版頁的 cosplay 角色：讀製作單、提供角色清單，並在 3D 圖旁顯示角色原始圖（`#ref`）。角色部件的按鈕與分組在 `app.js` 的 `cosPick()`；新增 cosplay 版型時，把 id 加進 `GROUPS` 和 `COS` |
-| `manifest.webmanifest`、`sw.js`、`icon-*.png` | 讓安卓手機可以安裝素材收藏並出現在「分享」清單。`sw.js` 只接分享內容，不快取網頁，不可加快取 |
+| `manifest.webmanifest`、`sw.js`、`icon-*.png` | 讓安卓手機可以安裝素材收藏並出現在「分享」清單。安裝後打開的是首頁。分享可收圖片、.txt、.csv，一次最多 50 個。`sw.js` 只接分享內容，不快取網頁，不可加快取 |
 | `cloud-bridge.js` | 打版工具的雲端接頭：提供 `window.claude.use('db'／'user'／'downloads')`，改接 `costume_records` |
 | `設定與備份.html`、`settings.js` | 填寫人與遊戲名稱、備份、還原 |
 | `AI交接紀錄.html`、`handoff.js` | 開工指令，讀改版指南顯示紀錄 |
