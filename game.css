@@ -104,6 +104,12 @@ dialog{width:min(760px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overfl
 .cat{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 12px;align-items:end;border-top:1px solid var(--line);padding:12px 0}.cat strong{align-self:center}.cat label{margin:0}
 .pre{white-space:pre-line;overflow-wrap:anywhere}#verB img{max-height:260px;margin-bottom:10px;border-radius:6px}
 @media(min-width:900px){#sc .cols{grid-template-columns:340px minmax(0,1fr)}.scene{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}dialog{max-height:calc(100vh/.8 - 32px)}}
+.play{background:var(--panel);border:0;border-radius:6px;padding:16px;margin:0}.pfs{display:grid;gap:20px}.pf{display:grid;gap:8px;align-content:start}.pf label,.pf .lb{font-weight:500}.pf textarea{min-height:0}.pf .none{font-size:14px}.pf img{max-height:240px;border-radius:6px;background:var(--deep)}.pf input[type=color]{width:96px;padding:4px;cursor:pointer}.pf input[type=number]{max-width:180px}
+.pf .undo{justify-self:start;border-style:dashed;color:var(--soft);font-size:14px;padding:6px 12px}.nums{display:flex;flex-wrap:wrap;gap:8px}.nums>*{flex:0 1 92px;width:92px!important}.plus{border-style:dashed}.items{border-top:1px solid var(--line);padding-top:14px}
+#scLive{display:grid;gap:10px}#scLive>button{margin:0}#scLive h3{margin:0}.ver .on{color:var(--ghost);font-size:14px;font-weight:700}.gate{background:var(--panel);border:1px solid var(--ghost);border-radius:6px;padding:12px}.gate ol{margin:8px 0 12px;padding-left:22px}
+details{border-top:1px solid var(--line)}summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:500}details dl{padding-bottom:14px}#verB h3{margin:18px 0 10px}.diff dd{display:grid;grid-template-columns:4em minmax(0,1fr);max-width:none}.diff dd span{color:var(--soft);font-size:14px}
+@media(max-width:899px){#scPlay{order:-1}}
+@media(min-width:900px){.pfs{grid-template-columns:repeat(2,minmax(0,1fr))}.pf:has(textarea){grid-column:1/-1}}
 .locked body{visibility:hidden}
 /* 電腦寬度預設顯示 80%（像瀏覽器縮放）；高度用 vh 的地方要除以 .8 */
 @media(min-width:900px){html{zoom:.8}}

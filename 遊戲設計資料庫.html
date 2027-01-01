@@ -24,13 +24,14 @@
 <input type="file" id="scF" hidden>
 <dialog id="catD" aria-labelledby="catT"><form id="catF" novalidate><h2 id="catT">設定遊戲分類</h2><p class="none">同一個系列的遊戲，系列寫一樣的名字，就會歸在一起。</p><div id="cats"></div><datalist id="kindL"></datalist><datalist id="seriesL"></datalist><div><button type="button" id="catMore">再加一款遊戲</button></div><p class="err" id="catM" role="alert"></p><div class="acts"><button type="button" data-close>取消</button><button class="go">存起來</button></div></form></dialog>
 <dialog id="newD" aria-labelledby="newT"><form id="newF"><h2 id="newT">新增劇本</h2><div><label for="nG">哪一款遊戲</label><select id="nG"></select></div><div><label for="nT">劇本名稱</label><input id="nT" maxlength="100" autocomplete="off" placeholder="空著也可以"></div><label class="ck" id="nRow"><input type="checkbox" id="nFrom"><span id="nFromT"></span></label><p class="err" id="nM" role="alert"></p><div class="acts"><button type="button" data-close>取消</button><button class="go">建立</button></div></form></dialog>
-<dialog id="inD" aria-labelledby="inH"><form id="inForm"><h2 id="inH">匯入劇本</h2><p class="none">可以選文字檔（.txt），或直接貼上。「# 第一幕 走廊」這樣的一行會分成新的一幕，台詞寫成「角色：台詞」。遊戲的劇本檔（.json）還不能匯入，等遊戲的格式定好就會加上。</p><div><label for="inF">選檔案</label><input type="file" id="inF" accept=".txt,.md,.json"></div><div><label for="inT">或貼上文字</label><textarea id="inT" spellcheck="false"></textarea></div><p class="none" id="inS" role="status"></p><p class="err" id="inM" role="alert"></p><div class="acts"><button type="button" data-close>取消</button><button class="go">匯入成新劇本</button></div></form></dialog>
+<dialog id="inD" aria-labelledby="inH"><form id="inForm"><h2 id="inH">匯入劇本</h2><p class="none">遊戲的劇本檔（.json）直接選檔案，就能修改角色、NPC、場景、音效。自己寫的故事可以選文字檔（.txt）或貼上，「# 第一幕 走廊」這樣的一行會分成新的一幕，台詞寫成「角色：台詞」。</p><div><label for="inF">選檔案</label><input type="file" id="inF" accept=".txt,.md,.json" multiple></div><div><label for="inT">或貼上文字</label><textarea id="inT" spellcheck="false"></textarea></div><p class="none" id="inS" role="status"></p><p class="err" id="inM" role="alert"></p><div class="acts"><button type="button" data-close>取消</button><button class="go">匯入成新劇本</button></div></form></dialog>
 <dialog id="verD" aria-labelledby="verT"><div class="top"><h2 id="verT"></h2><span></span><button data-close>關閉</button></div><div id="verB"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <script src="config.js"></script>
 <script src="lib-supabase.js"></script>
 <script src="auth.js"></script>
 <script src="store.js"></script>
+<script src="game-play.js"></script>
 <script src="game-script.js"></script>
 <script src="game.js"></script>
 </body>

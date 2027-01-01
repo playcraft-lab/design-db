@@ -27,7 +27,8 @@
 | `登入.html`、`login.js` | 登入 |
 | `auth.js` | 登入檢查、`DB.all()` 分頁讀取、`DB.run()` 執行並丟出錯誤 |
 | `遊戲設計資料庫.html`、`game.js`、`game.css` | 角色、謎題、試玩紀錄的畫面。欄位定義在 `game.js` 的 `const T=`。一定先選遊戲（`#games` 是遊戲清單），四個分頁只顯示那款遊戲的資料，新增時自動歸到那款；資料的 `game` 是空的就列在「還沒歸到遊戲」。種類、系列存在 `app_settings` 的 `gamecats`（`{遊戲名稱:{kind,series}}`），在「新增遊戲、設定分類」修改 |
-| `game-script.js` | 遊戲設計頁的「劇本」分頁（`#script`、`#script=編號`）：一幕一頁，有台詞、圖片、背景音樂、音效，版本可保存、換回、刪除。全部在 `app_settings`：`gamescript:編號` 是正在修改的內容，`gamescriptver:劇本:版本` 是保存的版本（存好後不再改），`gamesound:`／`gamesoundpart:` 是切段的聲音檔（單檔 10 MB、總量 60 MB，不可隨意調高），格式看 `body()`；圖片在 `game-images` 的 `gamescript/`。**圖片和聲音由各版本共用，只能用 `sweep()` 刪**，它會先確認沒有任何劇本或版本在用。換回版本前一定先自動保存現在的內容。**遊戲還沒有讀取這裡的劇本**，等遊戲那邊的格式定好再接；要讓遊戲不登入就能讀，屬於公開權限，要先問使用者。劇本、圖片、聲音**不可放進程式庫** |
+| `game-script.js` | 遊戲設計頁的「劇本」分頁（`#script`、`#script=編號`）：一幕一頁，有台詞、圖片、背景音樂、音效，版本可保存、換回、刪除。全部在 `app_settings`：`gamescript:編號` 是正在修改的內容，`gamescriptver:劇本:版本` 是保存的版本（存好後不再改），`gamesound:`／`gamesoundpart:` 是切段的檔案（聲音，以及遊戲劇本檔用的圖片、模型）（單檔 10 MB、總量 60 MB，不可隨意調高），格式看 `body()`；圖片在 `game-images` 的 `gamescript/`。**圖片和聲音由各版本共用，只能用 `sweep()` 刪**，它會先確認沒有任何劇本或版本在用。換回版本前一定先自動保存現在的內容。匯入的遊戲劇本檔（.json）是同一種資料，多了 `play`（劇本）和 `files`（檔案名稱），畫面在 `game-play.js`；`gamescriptform:遊戲代號` 是欄位表，`gamescriptlive:遊戲代號` 是遊戲正在用的那一份。**`gamescriptlive:` 不用登入就讀得到，只能用 `GamePlay.pack(…, true)` 產生**，正在用的版本不能刪。劇本、圖片、聲音**不可放進程式庫** |
+| `game-play.js` | 遊戲劇本檔（`format: game-script` 第 2 版）的整理、檢查和編輯畫面，不碰雲端。所有格子照欄位表自動產生，**不可把格子名稱、劇本內容或原版內容寫進程式**。`check()` 的規則和遊戲的 `script.js` 相同，要改就兩邊一起改。自己放的檔案在草稿和版本裡只存 `file:編號`，下載或給遊戲用時才把內容放回劇本，所以不用公開圖片空間。欄位表裡 `memo: true` 的格子（個性、祕密等）不可公開：`pack()` 會拿掉，`遊戲讀取劇本.sql` 也會再拿掉一次；新增註記欄位時兩邊都要加 |
 | `store.js` | 遊戲資料的雲端讀寫、圖片、備份、還原。加欄位要同時改 `COLS`、`T` 和 SQL |
 | `道具服打版資料庫.html`、`app.js`、`data.js`、`engine.js`、`dress.js`、`view3d.js`、`output.js`、`costume.css` | 打版工具：尺寸表、版型公式、3D、PDF／SVG |
 | `sculpt-core.js`、`sculpt-model.js`、`sculpt.js`、`flat-worker.js` | 圖片建模、拆片、展平 |
@@ -52,7 +53,7 @@
 
 ## 3. 資料表
 
-`app_admins`（可用名單，角色 owner／editor，只能在 Supabase 後台改）、`app_settings`（設定 `people`、`games`、`gamecats`，以及 `gamescript:`／`gamescriptver:`／`gamesound:`／`gamesoundpart:` 開頭的遊戲劇本、 `material:` 開頭的素材、`pattern:` 開頭的我的版型、`cosplay:` 開頭的製作單、`stage:` 開頭的戲、`stagefile:`／`stagepart:` 開頭的演出檔；讀設定時要指定 key，不要整張讀）、`game_characters`、`game_puzzles`、`game_playtests`、`game_character_puzzle`、`game_playtest_puzzle`、`game_playtest_character`、`costume_records`。圖片在不公開的 `game-images`，用 6 小時有效的網址顯示。
+`app_admins`（可用名單，角色 owner／editor，只能在 Supabase 後台改）、`app_settings`（設定 `people`、`games`、`gamecats`，以及 `gamescript:`／`gamescriptver:`／`gamescriptform:`／`gamescriptlive:`／`gamesound:`／`gamesoundpart:` 開頭的遊戲劇本、 `material:` 開頭的素材、`pattern:` 開頭的我的版型、`cosplay:` 開頭的製作單、`stage:` 開頭的戲、`stagefile:`／`stagepart:` 開頭的演出檔；讀設定時要指定 key，不要整張讀）、`game_characters`、`game_puzzles`、`game_playtests`、`game_character_puzzle`、`game_playtest_puzzle`、`game_playtest_character`、`costume_records`。圖片在不公開的 `game-images`，用 6 小時有效的網址顯示。
 
 ## 4. 免費版要注意
 
