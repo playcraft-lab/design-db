@@ -14,6 +14,7 @@ select{width:100%;font:inherit;min-height:44px;padding:8px 10px;border:1px solid
 .vol{display:flex;gap:10px;align-items:center;font-weight:500;margin:6px 0 0}.vol input{flex:1;padding:0;min-height:32px;accent-color:var(--main)}
 .ck{display:flex;align-items:center;gap:8px;min-height:40px;margin:0;font-weight:500;cursor:pointer}.ck input{width:22px;height:22px;margin:0;accent-color:var(--main)}
 #who{list-style:none;margin:0;padding:0}#who li{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:6px 0;overflow-wrap:anywhere}#who span{white-space:nowrap}
+.saved{margin-top:28px}.file{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:12px 0}.file strong{overflow-wrap:anywhere}.file small{display:block;color:var(--mut);font-size:14px}.file .acts{margin:0}
 #oN{min-height:120px}
 dialog{width:min(720px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow-y:auto;border:0;border-radius:12px;padding:20px;color:var(--ink);background:var(--card)}dialog::backdrop{background:#101828a6}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}#inT{min-height:260px}#aT{min-height:180px}#aMore{min-height:72px}#how{border:0;padding:0;margin:12px 0 0}#aOut{margin-top:18px;border-top:1px solid var(--line);padding-top:16px}

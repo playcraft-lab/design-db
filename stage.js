@@ -1,6 +1,7 @@
 // 戲劇表演：劇本、場景圖片、字幕、音樂，做成可以全螢幕播放的網頁簡報。
 // 一齣戲是 app_settings 的一列（key 是 stage: 開頭），場景圖存在不公開的 game-images 裡的 stage 資料夾。
-// 音樂檔只存在使用者自己的瀏覽器（IndexedDB），不上傳；下載的演出檔會把音樂一起包進去。
+// 音樂檔存在使用者自己的瀏覽器（IndexedDB）；做成的演出檔會把音樂一起包進去。
+// 演出檔壓縮後切成小段，存在 app_settings：stagefile:編號 是說明，stagepart:編號:段 是內容。
 // 劇本、圖片、音樂都不可放進程式庫。播放畫面在 stage-player.js。
 window.Shows = (function () {
   'use strict';
@@ -56,6 +57,87 @@ window.Shows = (function () {
   var songDel = function (show, id) { return disk('readwrite', function (s) { return s.delete(song(show, id)); }); };
   var songKeys = function () { return disk('readonly', function (s) { return s.getAllKeys(); }); };
 
+  // ── 保存在資料庫的演出檔 ──
+  // 圖片空間只收圖片，所以演出檔存在資料表。免費版資料庫共 500 MB，這裡最多用 200 MB，留空間給其他資料
+  var FILE = 'stagefile:', PART = 'stagepart:', CUT = 1e6, ROOM = 2e8, F = [], filesBad = false;
+  var partKey = function (id, i) { return PART + id + ':' + String(i).padStart(4, '0'); };
+  async function fileList() {
+    var d = must(await tab().select('key,value').like('key', FILE + '%').order('key').limit(1000));
+    return d.filter(function (r) { return r.key.startsWith(FILE) && ID.test(r.key.slice(FILE.length)); }).map(function (r) { var v = r.value || {}; return { id: r.key.slice(FILE.length), title: str(v.title, 100), show: str(v.show, 60), at: Number(v.at) || 0, n: Math.min(9999, Number(v.n) || 0), size: Number(v.size) || 0, bytes: Number(v.bytes) || 0, hash: str(v.hash, 64) }; }).sort(function (a, b) { return b.at - a.at; });
+  }
+  async function loadFiles() { try { F = await fileList(); filesBad = false; } catch (e) { console.error(e); filesBad = true; } drawFiles(); }
+  // 回傳 'same' 表示內容沒變、不用再存；'full' 表示空間不夠
+  async function fileSave(show, blob, step) {
+    F = await fileList();
+    var hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()))].map(function (x) { return x.toString(16).padStart(2, '0'); }).join('');
+    if (F.some(function (f) { return f.show === show.id && f.hash === hash; })) return 'same';
+    var zip = await new Response(blob.stream().pipeThrough(new CompressionStream('gzip'))).blob(), b64 = (await toData(zip)).split(',')[1], n = Math.ceil(b64.length / CUT);
+    if (F.reduce(function (s, f) { return s + f.size; }, 0) + b64.length > ROOM) return 'full';
+    var id = uid('f');
+    try {
+      for (var i = 0; i < n; i++) { step('保存到資料庫… ' + Math.round(i / n * 100) + '%'); must(await tab().upsert({ key: partKey(id, i), value: b64.slice(i * CUT, (i + 1) * CUT) })); }
+      // 說明最後才寫，存到一半中斷的檔案就不會出現在清單
+      must(await tab().upsert({ key: FILE + id, value: { title: show.title, show: show.id, at: Date.now(), n: n, size: b64.length, bytes: blob.size, hash: hash } }));
+    } catch (e) { tab().delete().like('key', PART + id + ':%').then(function (r) { if (r.error) console.error(r.error); }); throw e; }
+    return 'ok';
+  }
+  async function fileText(f, step) {
+    var all = [];
+    for (var i = 0; i < f.n; i++) {
+      step('讀取演出檔… ' + Math.round(i / f.n * 100) + '%');
+      var k = partKey(f.id, i), r = must(await tab().select('key,value').eq('key', k)).find(function (x) { return x.key === k; }); if (!r) throw new Error('part');
+      all.push(r.value);
+    }
+    return new Response(new Blob([bytes(all.join(''))]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  }
+  async function fileDel(f) { must(await tab().delete().eq('key', FILE + f.id)); must(await tab().delete().like('key', PART + f.id + ':%')); }
+  var mb = function (n) { return n < 1e6 ? '不到 1 MB' : Math.round(n / 1e6) + ' MB'; };
+  function drawFiles() {
+    var row = function (f) {
+      var d = new Date(f.at), two = function (n) { return String(n).padStart(2, '0'); };
+      return '<div class="file" data-file="' + esc(f.id) + '"><div><strong>' + esc(f.title || '沒有名稱') + '</strong><small>' + d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + two(d.getHours()) + ':' + two(d.getMinutes()) + '，' + mb(f.bytes) + '</small></div><div class="acts"><button class="small" data-fplay>播放</button><button class="plain small" data-fdl>下載</button>' + (find(f.show) ? '' : '<button class="plain small" data-fedit>放回清單編輯</button>') + '<button class="del small" data-fdel>刪除</button></div></div>';
+    };
+    var none = filesBad ? '<p class="bad">讀不到保存的演出檔，請重新整理。</p>' : '<p class="mut">還沒有保存的演出檔。</p>';
+    $('files').innerHTML = F.map(row).join('') || none; $('used').textContent = '已使用 ' + mb(F.reduce(function (s, f) { return s + f.size; }, 0)) + '，最多 200 MB。';
+    if (cur) $('fetch').hidden = cur.tracks.every(has) || !F.some(function (f) { return f.show === cur.id; });
+    if (cur) $('mine').innerHTML = F.filter(function (f) { return f.show === cur.id; }).map(row).join('') || none;
+  }
+  // 演出檔 → 劇本、圖片、音樂。只讀資料，不會執行檔案裡的程式
+  function unpack(text) {
+    var d = new DOMParser().parseFromString(text, 'text/html'), e = d.getElementById('show'), v; try { v = JSON.parse(e.textContent); } catch (x) { throw new Error('notshow'); }
+    if (!v || !Array.isArray(v.scenes) || !v.scenes.length) throw new Error('notshow');
+    var ids = Object.keys(v.tracks || {}), c = clean(uid('d'), Object.assign({}, v, { at: Date.now(), tracks: ids.map(function (i) { return Object.assign({}, v.tracks[i], { id: i }); }) })), songs = {};
+    c.scenes.forEach(function (s) { s.id = uid('s'); if (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s.img)) s.img = ''; });
+    d.querySelectorAll('script[data-track]').forEach(function (x) { var m = x.textContent.trim().match(SONG); if (m && c.tracks.some(function (t) { return t.id === x.dataset.track; })) songs[x.dataset.track] = new Blob([bytes(m[2])], { type: m[1] }); });
+    return { show: c, songs: songs };
+  }
+  // 還原成一齣可以編輯的戲
+  async function restore(text, again) {
+    var u = unpack(text), c = u.show, fresh = [], lost = 0;
+    try {
+      for (var s of c.scenes) if (s.img) { toast('匯入圖片… ' + (fresh.length + 1)); s.img = await put(new Blob([bytes(s.img.split(',')[1])], { type: 'image/jpeg' }), c.id); fresh.push(s.img); }
+      for (var i in u.songs) { try { await songPut(c.id, i, u.songs[i]); have.add(song(c.id, i)); } catch (e) { console.error(e); lost++; } }
+      await write(c);
+    } catch (e) { wipe(fresh); Object.keys(u.songs).forEach(function (i) { songDel(c.id, i).catch(console.error); }); throw e; }
+    await sign(fresh).catch(console.error); L.unshift(c); await go(c.id);
+    // 從電腦選進來的檔案，順便在資料庫存一份
+    var t = '匯入完成'; if (again) { try { var b = await build(toast), r = await fileSave(cur, b.blob, toast); await loadFiles(); t = r === 'full' ? '匯入完成，但資料庫空間不夠，演出檔沒有保存。' : '匯入完成，演出檔也保存在資料庫了'; } catch (e) { console.error(e); t = '匯入完成，但演出檔沒有保存到資料庫，請按「做成演出檔」再試一次。'; } }
+    toast(lost ? '匯入完成，但有 ' + lost + ' 首音樂放不進這台裝置。' : t);
+  }
+  function save(name, blob) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = (name || '演出').replace(/[\\/:*?"<>|]/g, '_') + '_演出檔.html'; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000); }
+  async function fileClick(e) {
+    var b = e.target.closest('button'), f = b && F.find(function (x) { return x.id === b.closest('.file').dataset.file; }); if (!f) return; var d = b.dataset;
+    if ('fdel' in d && !d.sure) { d.sure = '1'; b.textContent = '確定刪除，不能復原'; return; }
+    b.disabled = true;
+    try {
+      if ('fdel' in d) { await fileDel(f); await loadFiles(); return toast('已刪除這個演出檔'); }
+      var text = await fileText(f, toast);
+      if ('fdl' in d) { save(f.title, new Blob([text], { type: 'text/html' })); toast('已下載'); }
+      else if ('fedit' in d) { await restore(text); }
+      else { var u = unpack(text), made = [], o = { title: u.show.title, size: u.show.size, names: u.show.names, scenes: u.show.scenes, tracks: {} }; u.show.tracks.forEach(function (t) { var url = u.songs[t.id] ? URL.createObjectURL(u.songs[t.id]) : ''; if (url) made.push(url); o.tracks[t.id] = Object.assign({}, t, { url: url }); }); $('toast').hidden = true; present(o, 0, made); }
+    } catch (x) { console.error(x); toast('fdel' in d ? '沒有刪除成功，請再試一次' : '演出檔讀取失敗，請確認網路後再試一次'); } finally { b.disabled = false; }
+  }
+
   // ── 劇本、字幕檔 → 場景 ──
   // 記事本存的繁體中文檔可能是 Big5，也可能是 UTF-16
   async function readText(f) {
@@ -109,7 +191,7 @@ window.Shows = (function () {
   async function sign(paths) { for (var i = 0; i < paths.length; i += 200) must(await box().createSignedUrls(paths.slice(i, i + 200), 21600)).forEach(function (x) { if (x.signedUrl) urls[x.path] = x.signedUrl; }); }
   var pics = function (c) { return c.scenes.map(function (s) { return s.img; }).filter(Boolean); };
   async function load() {
-    var l = await all();
+    var l = await all(); loadFiles();
     try { await sign(l.flatMap(pics)); } catch (e) { console.error(e); } // 圖片讀不到時，文字照樣能用
     try { have = new Set(await songKeys()); } catch (e) { console.error(e); }
     L = l; signedAt = Date.now(); route();
@@ -139,14 +221,14 @@ window.Shows = (function () {
 
   function route() {
     hush(); var m = location.hash.match(/^#s=([A-Za-z0-9-]+)$/); cur = m && find(m[1]) || null;
-    $('home').hidden = !!cur; $('one').hidden = !cur; cur ? drawOne(true) : drawList();
+    $('home').hidden = !!cur; $('one').hidden = !cur; cur ? drawOne(true) : drawList(); drawFiles();
   }
   async function go(id) { await flush(); if (id) location.hash = '#s=' + id; else history.pushState(null, '', location.pathname); route(); scrollTo(0, 0); }
   function drawList() {
     $('shows').innerHTML = L.map(function (c) {
       var u = urls[pics(c)[0]];
       return '<button class="look" data-id="' + esc(c.id) + '">' + (u ? '<img loading="lazy" src="' + esc(u) + '" alt="">' : '<span class="blank">還沒有圖片</span>') + '<strong>' + esc(c.title || '沒有名稱') + '</strong><small>' + c.scenes.length + ' 個場景，' + c.scenes.reduce(function (n, s) { return n + spoken(s).length; }, 0) + ' 句字幕</small></button>';
-    }).join('') || '<p class="mut">這裡還是空的。按「新增一齣戲」，或先請 AI 寫劇本。</p>';
+    }).join('') || '<p class="mut">這裡還是空的。按「新增一齣戲」、「匯入演出檔」，或先請 AI 寫劇本。</p>';
   }
   function drawOne(fresh) {
     var c = cur, f = document.activeElement, keep = [];
@@ -171,7 +253,7 @@ window.Shows = (function () {
     }).join('') || '<p class="mut">還沒有場景。按「放場景圖片」一次選好全部圖片，或按「匯入劇本或字幕」。</p>';
     c.scenes.forEach(function (s, i) { if (s.music === 'stop') $('scenes').querySelectorAll('[data-f=music]')[i].value = 'stop'; });
     keep.forEach(function (k) { var e = $('scenes').querySelector('[data-s="' + k[0] + '"] [data-f=' + k[1] + ']'); if (!e) return; if (typing[k[1] + k[0]]) e.value = k[2]; if (k[3] !== -1) { e.focus({ preventScroll: true }); if (k[3] != null && e.setSelectionRange) e.setSelectionRange(k[3], k[3]); } });
-    $('oDel').textContent = '刪除'; $('oDel').dataset.sure = ''; count(); saved();
+    $('oDel').textContent = '刪除'; $('oDel').dataset.sure = ''; count(); saved(); drawFiles();
   }
   // 句數、太長的句子，和每個角色有幾句（分配角色用）
   function count() {
@@ -223,7 +305,7 @@ window.Shows = (function () {
     var id = cur.id, n = 0, note = ''; await flush();
     for (var f of files) {
       try {
-        if (/\.html?$/i.test(f.name)) { n += await fromFile(id, f); continue; } // 從別台電腦做好的演出檔拿音樂
+        if (/\.html?$/i.test(f.name)) { n += await fromFile(id, await f.text()); continue; } // 從別台電腦做好的演出檔拿音樂
         if (!AUD.test(f.name) && !/^audio\//.test(f.type)) { note = '「' + f.name + '」不是音樂檔。'; continue; }
         if (f.size > 8e7) { note = '「' + f.name + '」超過 80 MB，請換成 MP3。'; continue; }
         var same = cur.tracks.find(function (t) { return t.name === f.name; }), t = same || { id: uid('t'), name: f.name.slice(0, 120), loop: true, vol: 70 };
@@ -234,10 +316,11 @@ window.Shows = (function () {
     }
     if (cur && cur.id === id) drawOne(); toast((n ? '放好 ' + n + ' 首音樂。' : '') + note || '沒有找到音樂。');
   }
-  async function fromFile(id, f) {
-    var d = new DOMParser().parseFromString(await f.text(), 'text/html'), n = 0;
+  var SONG = /^data:(audio\/[\w.+-]+|video\/(?:mp4|ogg));base64,([A-Za-z0-9+/=]+)$/;
+  async function fromFile(id, text) {
+    var d = new DOMParser().parseFromString(text, 'text/html'), n = 0;
     for (var e of d.querySelectorAll('script[data-track]')) {
-      var t = cur.tracks.find(function (x) { return x.id === e.dataset.track || x.name === e.dataset.name; }), m = e.textContent.trim().match(/^data:(audio\/[\w.+-]+|video\/(?:mp4|ogg));base64,([A-Za-z0-9+/=]+)$/); if (!t || !m) continue;
+      var t = cur.tracks.find(function (x) { return x.id === e.dataset.track || x.name === e.dataset.name; }), m = e.textContent.trim().match(SONG); if (!t || !m) continue;
       await songPut(id, t.id, new Blob([bytes(m[2])], { type: m[1] })); have.add(song(id, t.id)); n++;
     }
     return n;
@@ -254,7 +337,7 @@ window.Shows = (function () {
   // ── 播放、下載演出檔 ──
   // 兩種都先把圖片和音樂整個讀進來，演出中途斷網也不受影響
   async function bundle(c, conv, step) {
-    var o = { title: c.title, size: c.size, names: c.names, scenes: [], tracks: {} }, lost = 0, used = new Set(c.scenes.map(function (s) { return s.music; }));
+    var o = { title: c.title, note: c.note, size: c.size, names: c.names, scenes: [], tracks: {} }, lost = 0, used = new Set(c.scenes.map(function (s) { return s.music; }));
     for (var s of c.scenes) {
       step('讀取圖片 ' + (o.scenes.length + 1) + '／' + c.scenes.length); var img = '';
       if (s.img) { try { img = await conv(await get(s.img)); } catch (e) { console.error(e); lost++; } }
@@ -268,26 +351,33 @@ window.Shows = (function () {
   }
   async function play(at) {
     await flush(); hush(); if (!cur.scenes.length) return toast('還沒有場景，先放圖片或匯入劇本。');
-    var made = [], root = document.documentElement;
+    var made = [];
     var b = await bundle(cur, async function (f) { var u = URL.createObjectURL(f); made.push(u); return u; }, toast);
     $('toast').hidden = true; if (b.lost) toast('有 ' + b.lost + ' 張圖片讀不到，請確認網路後再開一次。');
-    root.style.zoom = 1; root.style.overflow = 'hidden'; // 網站縮小成 80%，演出畫面要用原本大小
+    present(b, at, made);
+  }
+  function present(b, at, made) {
+    hush(); var root = document.documentElement; root.style.zoom = 1; root.style.overflow = 'hidden'; // 網站縮小成 80%，演出畫面要用原本大小
     Stage.play(b, { at: at || 0, exit: function () { root.style.zoom = ''; root.style.overflow = ''; made.forEach(function (u) { URL.revokeObjectURL(u); }); } });
   }
   var toData = function (blob) { return new Promise(function (ok, no) { var r = new FileReader(); r.onload = function () { ok(r.result); }; r.onerror = no; r.readAsDataURL(blob); }); };
-  async function download() {
-    await flush(); if (!cur.scenes.length) return toast('還沒有場景，先放圖片或匯入劇本。');
-    $('dl').disabled = true;
-    try {
-      var r = await fetch('stage-player.js'); if (!r.ok) throw new Error('player'); var code = await r.text();
-      var b = await bundle(cur, toData, toast), miss = Object.keys(b.tracks).filter(function (i) { return !b.tracks[i].url; }).length, songs = [];
-      if (b.lost) { toast('有 ' + b.lost + ' 張圖片讀不到，沒有下載。請確認網路後再試一次。'); $('dl').disabled = false; return; }
+  async function build(step) {
+      var c = cur, r = await fetch('stage-player.js'); if (!r.ok) throw new Error('player'); var code = await r.text();
+      var b = await bundle(c, toData, step), miss = Object.keys(b.tracks).filter(function (i) { return !b.tracks[i].url; }).length, songs = [];
+      if (b.lost) throw new Error('lost');
       Object.keys(b.tracks).forEach(function (i) { var t = b.tracks[i]; if (t.url) songs.push('<script type="text/plain" data-track="' + esc(i) + '" data-name="' + esc(t.name) + '">', t.url, '<\/script>\n'); t.url = ''; });
       var boot = '(function(){var s=JSON.parse(document.getElementById("show").textContent);document.querySelectorAll("script[data-track]").forEach(function(e){var d=e.textContent.trim(),i=d.indexOf(","),b=atob(d.slice(i+1)),u=new Uint8Array(b.length);for(var n=0;n<b.length;n++)u[n]=b.charCodeAt(n);s.tracks[e.dataset.track].url=URL.createObjectURL(new Blob([u],{type:d.slice(5,d.indexOf(";"))}));e.textContent="";});Stage.play(s);})();';
-      var page = ['<!DOCTYPE html>\n<html lang="zh-Hant-TW"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data:; media-src blob: data:"><meta name="viewport" content="width=device-width, initial-scale=1"><title>', esc(cur.title || '演出'), '</title></head><body style="margin:0;background:#000">\n<script type="application/json" id="show">', JSON.stringify(b).replace(/</g, '\\u003c'), '<\/script>\n'].concat(songs, ['<script>', code, '<\/script>\n<script>', boot, '<\/script>\n</body></html>\n']);
-      var a = document.createElement('a'), blob = new Blob(page, { type: 'text/html' }); a.href = URL.createObjectURL(blob); a.download = (cur.title || '演出').replace(/[\\/:*?"<>|]/g, '_') + '_演出檔.html'; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
-      toast(miss ? '已下載，但有 ' + miss + ' 首音樂不在這台裝置，演出檔裡沒有聲音。' : '已下載（' + Math.max(1, Math.round(blob.size / 1e6)) + ' MB）。複製到演出的電腦，點兩下就能播，不用網路。');
-    } catch (e) { console.error(e); toast('演出檔沒有做成功，請確認網路後再試一次。'); }
+      var page = ['<!DOCTYPE html>\n<html lang="zh-Hant-TW"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data:; media-src blob: data:"><meta name="viewport" content="width=device-width, initial-scale=1"><title>', esc(c.title || '演出'), '</title></head><body style="margin:0;background:#000">\n<script type="application/json" id="show">', JSON.stringify(b).replace(/</g, '\\u003c'), '<\/script>\n'].concat(songs, ['<script>', code, '<\/script>\n<script>', boot, '<\/script>\n</body></html>\n']);
+      return { blob: new Blob(page, { type: 'text/html' }), miss: miss };
+  }
+  // 做成演出檔：下載到這台電腦，同時在資料庫存一份
+  async function download() {
+    await flush(); if (!cur.scenes.length) return toast('還沒有場景，先放圖片或匯入劇本。');
+    $('dl').disabled = true; var c = cur, b;
+    try { b = await build(toast); save(c.title, b.blob); } catch (e) { console.error(e); toast(e.message === 'lost' ? '有圖片讀不到，演出檔沒有做成。請確認網路後再試一次。' : '演出檔沒有做成功，請確認網路後再試一次。'); $('dl').disabled = false; return; }
+    var t = b.miss ? '已下載，但有 ' + b.miss + ' 首音樂不在這台裝置，演出檔裡沒有聲音，所以沒有保存到資料庫。' : '';
+    if (!t) try { var r = await fileSave(c, b.blob, toast); t = { ok: '已下載，也保存在資料庫了。複製到演出的電腦，點兩下就能播，不用網路。', same: '已下載。內容和資料庫保存的一樣，沒有重複存。', full: '已下載，但資料庫的演出檔空間滿了。請先刪除舊的演出檔，再做一次。' }[r]; } catch (e) { console.error(e); t = '已下載，但沒有保存到資料庫，請確認網路後再按一次。'; }
+    await loadFiles(); toast(t);
     $('dl').disabled = false;
   }
 
@@ -344,7 +434,14 @@ window.Shows = (function () {
   };
   $('aNext').onclick = function () { $('askD').close(); openImport(); };
   $('shows').onclick = function (e) { var b = e.target.closest('[data-id]'); if (b) go(b.dataset.id); };
-  $('back').onclick = function () { go(''); }; $('play').onclick = function () { play(0); }; $('dl').onclick = download; $('print').onclick = async function () { await flush(); printScript(); };
+  $('back').onclick = function () { go(''); }; $('play').onclick = function () { play(0); }; $('files').onclick = $('mine').onclick = fileClick;
+  $('show').onclick = function () { $('showF').click(); };
+  $('showF').onchange = async function () { var f = this.files[0]; this.value = ''; if (!f) return; $('show').disabled = true; try { await restore(await f.text(), true); } catch (e) { if (e.message === 'notshow') toast('這不是這個網站做的演出檔，請選檔名有「演出檔」的 .html。'); else fail(e); } $('show').disabled = false; };
+  $('fetch').onclick = async function () {
+    var b = this, id = cur.id, n = 0; b.disabled = true;
+    try { for (var f of F.filter(function (x) { return x.show === id; })) { n += await fromFile(id, await fileText(f, toast)); if (cur.id !== id || cur.tracks.every(has)) break; } toast(n ? '音樂拿回來了' : '保存的演出檔裡沒有這些音樂，請按「加音樂」再選一次。'); } catch (e) { console.error(e); toast('演出檔讀取失敗，請確認網路後再試一次'); }
+    b.disabled = false; if (cur && cur.id === id) drawOne();
+  }; $('dl').onclick = download; $('print').onclick = async function () { await flush(); printScript(); };
   $('oDel').onclick = async function () {
     if (!this.dataset.sure) { this.dataset.sure = '1'; this.textContent = '確定刪除，不能復原'; return; }
     var c = cur; try { await flush(); must(await tab().delete().eq('key', PRE + c.id)); wipe(pics(c)); c.tracks.forEach(function (t) { songDel(c.id, t.id).catch(console.error); }); L = L.filter(function (x) { return x.id !== c.id; }); go(''); toast('已刪除'); } catch (e) { fail(e); }
