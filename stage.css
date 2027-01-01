@@ -1,0 +1,23 @@
+/* 戲劇表演頁，接在 site.css 後面。演出全螢幕畫面的樣式在 stage-player.js */
+h3{font-size:17px;margin:0 0 6px}
+select{width:100%;font:inherit;min-height:44px;padding:8px 10px;border:1px solid #8593a5;border-radius:8px;background:#fff;color:inherit}
+#shows{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,46%),1fr));gap:14px;margin-top:24px}#shows>p{grid-column:1/-1}
+.look{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;text-align:left;padding:0;background:var(--card);color:var(--ink);border-color:var(--line);border-radius:12px;overflow:hidden}.look:hover{border-color:var(--main)}
+.look img,.blank,.pic img{width:100%;aspect-ratio:16/9;object-fit:cover;background:#e8eef7}.pic img{object-fit:contain;background:#000;border-radius:8px;display:block}.blank{display:grid;place-items:center;text-align:center;padding:10px;color:var(--mut);font-weight:500;border-radius:8px}
+.look strong{padding:10px 12px 0;line-height:1.45;overflow-wrap:anywhere}.look small{padding:2px 12px 12px;color:var(--mut);font-weight:400;font-size:14px}
+.top{margin:0 0 16px}.del{background:#fff;color:var(--bad);border-color:var(--bad)}.top .del{margin-left:auto}
+.small{min-height:40px;padding:4px 12px;font-size:15px}
+#oT{font-size:26px;font-weight:700}.stat{display:flex;flex-wrap:wrap;gap:4px 18px;color:var(--mut);margin:8px 0 18px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+.scene{display:grid;gap:16px;scroll-margin-top:12px}.scene label{margin-top:10px}.scene .txt label:first-child{margin-top:0}.scene textarea{min-height:190px;line-height:1.8}.cnt{margin:6px 0 0}
+#tracks{margin-top:14px}.track{border-top:1px solid var(--line);padding:12px 0}.track strong{overflow-wrap:anywhere}.track .acts{margin-top:6px}.bad{color:var(--bad);font-weight:700;margin:4px 0}
+.vol{display:flex;gap:10px;align-items:center;font-weight:500;margin:6px 0 0}.vol input{flex:1;padding:0;min-height:32px;accent-color:var(--main)}
+.ck{display:flex;align-items:center;gap:8px;min-height:40px;margin:0;font-weight:500;cursor:pointer}.ck input{width:22px;height:22px;margin:0;accent-color:var(--main)}
+#who{list-style:none;margin:0;padding:0}#who li{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:6px 0;overflow-wrap:anywhere}#who span{white-space:nowrap}
+#oN{min-height:120px}
+dialog{width:min(720px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow-y:auto;border:0;border-radius:12px;padding:20px;color:var(--ink);background:var(--card)}dialog::backdrop{background:#101828a6}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}#inT{min-height:260px}#aT{min-height:180px}#aMore{min-height:72px}#how{border:0;padding:0;margin:12px 0 0}#aOut{margin-top:18px;border-top:1px solid var(--line);padding-top:16px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:8px;padding:12px 18px;z-index:9;width:max-content;max-width:calc(100vw - 32px)}
+#paper{display:none}
+@media(min-width:900px){main:not(.login){max-width:1500px}.cols{grid-template-columns:340px minmax(0,1fr)}.scene{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}}
+@media print{html{zoom:1!important}body{background:#fff}.site,header,main,#toast,dialog{display:none!important}#paper{display:block;font-size:15px}#paper h1{font-size:24px;margin:0 0 8px}#paper h2{font-size:18px;margin:18px 0 6px;break-after:avoid}#paper p{display:grid;grid-template-columns:7em 1fr;gap:10px;margin:0 0 5px;break-inside:avoid}#paper .pre{display:block;white-space:pre-line}#paper .dir{display:block;color:#555;margin-left:7.7em}}

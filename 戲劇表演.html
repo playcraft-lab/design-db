@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW" class="locked">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; media-src blob:; connect-src 'self' https://*.supabase.co; worker-src 'self' blob:; manifest-src 'self'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="same-origin">
+<title>戲劇表演</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="nav.css">
+<link rel="stylesheet" href="stage.css">
+</head>
+<body>
+<script src="nav.js"></script>
+<header><h1>戲劇表演</h1></header>
+<main id="home">
+<section class="card"><h2>準備一齣戲</h2>
+<p class="mut">把場景圖片、字幕和音樂放在一起，做成全螢幕的網頁簡報。演出時按空白鍵就換下一句字幕，一句一句跟著孩子走。</p>
+<div class="acts"><button id="add">新增一齣戲</button><button id="ask" class="plain">請 AI 寫劇本</button><button id="in" class="plain">匯入劇本或字幕</button></div></section>
+<div id="shows"><p class="mut">讀取中…</p></div>
+</main>
+<main id="one" hidden>
+<div class="acts top"><button id="back" class="plain">回全部的戲</button><button id="play">開始演出</button><button id="dl" class="plain">下載演出檔（不用網路）</button><button id="print" class="plain">列印劇本</button><button id="oAsk" class="plain">請 AI 改劇本</button><button id="oDel" class="del">刪除</button></div>
+<input id="oT" maxlength="100" autocomplete="off" aria-label="劇名" placeholder="劇名">
+<p class="stat"><span id="sum"></span><span id="saved" role="status"></span></p>
+<div class="cols"><aside>
+<section class="card"><h3>放進材料</h3><p class="mut">Canva 下載 PNG 或 JPG；PowerPoint 用「另存新檔」選 JPEG，存全部投影片。圖片會照檔名順序排好。</p>
+<div class="acts"><button id="pic">放場景圖片</button><button id="oIn" class="plain">匯入劇本或字幕</button></div>
+<input id="picF" type="file" accept="image/png,image/jpeg,image/webp,.zip" multiple hidden></section>
+<section class="card"><h3>音樂</h3><p class="mut">音樂檔只存在這台裝置的瀏覽器。換電腦演出時，請用「下載演出檔」，音樂會一起帶走。</p>
+<div class="acts"><button id="song" class="plain">加音樂</button></div><input id="songF" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.html" multiple hidden><div id="tracks"></div></section>
+<section class="card"><h3>字幕樣子</h3><label for="size">字的大小</label><select id="size"><option value="s">中</option><option value="m">大</option><option value="l">特大</option></select><label class="ck"><input type="checkbox" id="names">字幕前面顯示角色名稱</label></section>
+<section class="card"><h3>每個角色有幾句</h3><ul id="who"></ul></section>
+<section class="card"><label for="oN"><b>角色表和備註</b></label><p class="mut">請寫角色名稱，不要寫孩子的名字。</p><textarea id="oN"></textarea></section>
+</aside><div>
+<div id="scenes"></div>
+<div class="acts"><button id="blank" class="plain">加一個空白場景</button></div>
+</div></div>
+</main>
+<dialog id="inD" aria-labelledby="inH"><h2 id="inH">匯入劇本或字幕</h2><p class="mut">可以選純文字檔（.txt）或影片字幕檔（.srt、.vtt），也可以直接貼上。一行就是一句字幕；「# 場景一 森林」這種開頭會自動分場；單獨一行的（動作）只有操作的人看得到。</p>
+<input id="inF" type="file" accept=".txt,.srt,.vtt,.md,text/plain" aria-label="選擇劇本或字幕檔"><label for="inT">劇本內容</label><textarea id="inT" spellcheck="false"></textarea>
+<fieldset id="how"><label class="ck"><input type="radio" name="how" value="all" checked>換掉現在的字幕，圖片和音樂照順序留著</label><label class="ck"><input type="radio" name="how" value="add">接在後面，變成新的場景</label></fieldset>
+<p class="msg ok" id="inS" role="status"></p><div class="acts"><button id="inGo">匯入</button><button class="plain" data-close>取消</button></div></dialog>
+<dialog id="askD" aria-labelledby="aH"><form id="askF" novalidate><h2 id="aH">請 AI 寫劇本</h2><p class="mut">填好後按「複製給 AI 的說明」，貼到 Claude 或其他 AI，再把它寫的劇本貼回來，就會自動分場、變成字幕。請不要寫孩子的名字。</p>
+<label for="aTopic">主題或故事</label><input id="aTopic" maxlength="300" autocomplete="off" placeholder="例如：聖誕節，小羊迷路後找到馬槽">
+<div class="two"><div><label for="aKids">幾個孩子</label><input id="aKids" type="number" min="1" max="60" inputmode="numeric"></div><div><label for="aMin">大約幾分鐘</label><input id="aMin" type="number" min="1" max="60" inputmode="numeric"></div>
+<div><label for="aAge">年齡</label><input id="aAge" maxlength="40" autocomplete="off" placeholder="例如：5 到 8 歲"></div><div><label for="aMood">感覺</label><select id="aMood"><option>溫馨</option><option>好笑</option><option>冒險</option><option>感動</option></select></div></div>
+<label for="aMic">麥克風</label><select id="aMic"><option value="只有一兩支，給旁白用，孩子的台詞靠字幕">只有一兩支，給旁白用</option><option value="幾支輪流傳，一次只有一個人說話">幾支，大家輪流用</option><option value="沒有麥克風，台詞要很短，多用動作和字幕">沒有麥克風</option><option value="足夠">足夠</option></select>
+<label for="aMore">其他要求</label><textarea id="aMore" maxlength="1000" placeholder="例如：最後大家一起唱歌，有三個孩子不敢說話"></textarea>
+<div class="acts"><button>複製給 AI 的說明</button><button type="button" class="plain" data-close>關閉</button></div></form>
+<div id="aOut" hidden><label for="aT">已經複製的內容</label><textarea id="aT" readonly></textarea><div class="acts"><button id="aNext">AI 寫好了，貼上劇本</button></div></div></dialog>
+<div id="toast" role="status" hidden></div>
+<div id="paper"></div>
+<script src="config.js"></script>
+<script src="lib-supabase.js"></script>
+<script src="auth.js"></script>
+<script src="photos.js"></script>
+<script src="stage-player.js"></script>
+<script src="stage.js"></script>
+</body>
+</html>

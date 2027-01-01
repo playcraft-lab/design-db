@@ -47,7 +47,7 @@ window.Store = (function () {
   }
   async function settings() {
     var s = {};
-    // 素材收藏和 cosplay 製作單也存在這張表（material:、cosplay: 開頭），這裡只讀設定
+    // 素材收藏和 cosplay 製作單也存在這張表（material:、cosplay:、stage: 開頭），這裡只讀設定
     (await DB.run(from('app_settings').select('key,value').in('key', ['people', 'games']))).forEach(function (r) { s[r.key] = r.value; });
     var list = function (v) { return Array.isArray(v) ? v.map(String).filter(Boolean) : []; };
     return { people: list(s.people).length ? list(s.people) : ['我'], games: list(s.games) };
@@ -133,7 +133,10 @@ window.Store = (function () {
       for (var cp of c.images) { try { ci.push(await dataUrl(await Cosplay.get(cp))); } catch (e) { miss++; } }
       c.images = ci;
     }
-    return { missing: miss, file: { format: 'design-db-backup', version: 1, made_at: new Date().toISOString(), settings: { people: x.people, games: x.games }, game: D, costume: costume, photos: photos, materials: materials, cosplay: cosplay } };
+    // 戲劇表演（音樂檔只在使用者的瀏覽器，不在備份裡）
+    var stage = await Shows.all();
+    for (var w of stage) for (var sc of w.scenes) if (sc.img) { try { sc.img = await dataUrl(await Shows.get(sc.img)); } catch (e) { sc.img = ''; miss++; } }
+    return { missing: miss, file: { format: 'design-db-backup', version: 1, made_at: new Date().toISOString(), settings: { people: x.people, games: x.games }, game: D, costume: costume, photos: photos, materials: materials, cosplay: cosplay, stage: stage } };
   }
   function parse(text) {
     var f; try { f = JSON.parse(text); } catch (e) { throw new Error('這不是備份檔，請重新選擇。'); }
@@ -163,7 +166,11 @@ window.Store = (function () {
       if (!ID.test(c.id) || (c.images || []).some(function (x) { return !/^data:image\/jpeg;base64,/.test(x); })) bad();
       return Cosplay.clean(c.id, c);
     });
-    return { settings: f.settings || {}, game: D, costume: costume, photos: photos, materials: materials, cosplay: cosplay };
+    var stage = (f.stage || []).map(function (w) {
+      if (!ID.test(w.id) || (w.scenes || []).some(function (x) { return x.img && !/^data:image\/jpeg;base64,/.test(x.img); })) bad();
+      return Shows.clean(w.id, w);
+    });
+    return { settings: f.settings || {}, game: D, costume: costume, photos: photos, materials: materials, cosplay: cosplay, stage: stage };
   }
   async function restore(p, step) {
     var cur = (await load()).data, next = JSON.parse(JSON.stringify(cur)), replaced = empty(), n = 0;
@@ -199,6 +206,14 @@ window.Store = (function () {
       for (var cx of c.images) ci.push(await Cosplay.put(toBlob(cx), c.id));
       await Cosplay.write(Object.assign({}, c, { images: ci }));
       Cosplay.wipe(hadC.get(c.id) || []);
+    }
+    var hadS = new Map((p.stage.length ? await Shows.all() : []).map(function (w) { return [w.id, w.scenes.map(function (x) { return x.img; }).filter(Boolean)]; }));
+    for (var w of p.stage) {
+      step('匯入戲劇 ' + w.title);
+      var sl = [];
+      for (var sx of w.scenes) sl.push(Object.assign({}, sx, { img: sx.img ? await Shows.put(toBlob(sx.img), w.id) : '' }));
+      await Shows.write(Object.assign({}, w, { scenes: sl }));
+      Shows.wipe(hadS.get(w.id) || []);
     }
     var s = {};
     ['people', 'games'].forEach(function (k) { if (Array.isArray(p.settings[k]) && p.settings[k].length) s[k] = p.settings[k].map(String); });

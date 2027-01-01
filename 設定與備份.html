@@ -19,8 +19,8 @@
 <label for="people">填寫人（一行一個）</label><textarea id="people"></textarea>
 <label for="games">遊戲名稱（一行一個）</label><textarea id="games"></textarea>
 <div class="acts"><button>儲存設定</button></div><p class="msg" id="m1" role="status"></p></form>
-<section class="card"><h2>下載備份</h2><p>把兩個資料庫、cosplay 製作單和素材收藏的內容、圖片存成一個檔案。免費版資料庫沒有自動備份，建議每次大量修改後下載一次。</p>
-<p class="mut">備份檔裡有你的資料，請存在自己的電腦或雲端硬碟，不要放上 GitHub。</p>
+<section class="card"><h2>下載備份</h2><p>把兩個資料庫、cosplay 製作單、戲劇表演和素材收藏的內容、圖片存成一個檔案。免費版資料庫沒有自動備份，建議每次大量修改後下載一次。</p>
+<p class="mut">備份檔裡有你的資料，請存在自己的電腦或雲端硬碟，不要放上 GitHub。戲劇表演的音樂檔不在備份裡，請自己留著原本的檔案。</p>
 <div class="acts"><button id="dl">下載備份</button></div><p class="msg" id="m2" role="status"></p></section>
 <section class="card"><h2>匯入或還原</h2><p>選擇備份檔。編號相同的資料會換成檔案裡的內容，其他資料不動，也不會刪除。</p>
 <label for="file">備份檔（.json）</label><input id="file" type="file" accept=".json,application/json">
@@ -32,6 +32,7 @@
 <script src="photos.js"></script>
 <script src="materials.js"></script>
 <script src="cosplay.js"></script>
+<script src="stage.js"></script>
 <script src="store.js"></script>
 <script src="settings.js"></script>
 </body>
