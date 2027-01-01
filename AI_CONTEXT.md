@@ -31,6 +31,7 @@
 | `道具服打版資料庫.html`、`app.js`、`data.js`、`engine.js`、`dress.js`、`view3d.js`、`output.js`、`costume.css` | 打版工具：尺寸表、版型公式、3D、PDF／SVG |
 | `sculpt-core.js`、`sculpt-model.js`、`sculpt.js`、`flat-worker.js` | 圖片建模、拆片、展平 |
 | `photos.js` | 道具服試穿照：匯入（ZIP 或圖片，檔名開頭 `01_`～`14_` 對應 `dress.js` 的 `src.file`）、滑鼠移過去的縮圖、放大。照片存在 `game-images` 的 `costume/款式id.jpg`，**不可放進程式庫** |
+| `mypatterns.js` | 「截圖做版型」分頁（`#shots`）和版型庫的「我的版型」。一個版型是 `app_settings` 的一列，key 為 `pattern:編號`，格式看 `clean()`；原圖和縮圖在 `game-images` 的 `patterns/`。**網站不會看圖**：把素材截圖合成 PDF，使用者連同 `ask()` 的說明傳給 AI，再貼回 JSON。版型＝現有公式 `pat.t`＋選項 `pat.p`，數字以身高 165 公分、歐碼 38 為準，`params()` 依身形換算；`app.js` 的 `mn()`、`refit()`、`useMine()` 負責套用，帶入打版工具新版時要保留。**刪素材的順序不可改**：版型、原圖、縮圖都寫入並重新讀回確認後，才刪素材；還有其他用途的素材只記 `used`，不刪。截圖和縮圖**不可放進程式庫** |
 | `素材收藏.html`、`materials.js`、`materials.css` | 素材收藏：連結、圖片、標籤、筆記。一筆素材是 `app_settings` 的一列，key 為 `material:編號`，內容格式看 `clean()`；`uses` 是全部用途（`use` 是第一個，給舊資料用），`used` 是「已用在哪裡」，由其他資料庫的「待用素材」寫入（目前有 TRIZ 的 `materials-pick.js`），這兩個欄位改格式要兩邊一起改；`#m=編號` 直接打開一筆；圖片在 `game-images` 的 `materials/`。`#add=`（書籤按鈕）、`#u=`（iPhone 捷徑）、`#shared`（安卓分享）是使用者手機和瀏覽器裡已設定好的入口，**檔名和這三個寫法都不可改**。這頁的 CSP 多放行 `i.ytimg.com`，只用來顯示 YouTube 封面 |
 | `batch.js` | 素材收藏的批次存連結、批次存截圖、取消這次匯入。LINE 記錄和 YouTube 匯出檔只在瀏覽器裡讀，**只可存連結，不可存對話或人名**。`#batch`、`#shots`、`#use=用途` 是首頁用的入口。影片名稱向 YouTube 查詢（CSP 多放行 `www.youtube.com`），只送影片網址 |
 | `cosplay製作.html`、`cosplay.js`、`cosplay.css` | cosplay 製作單：參考圖、部件（看到的、推算的、材料、做法、安全、對應版型）、進度。一份是 `app_settings` 的一列，key 為 `cosplay:編號`，格式看 `clean()`；圖片在 `game-images` 的 `cosplay/`。**網站不會看圖**：使用者把圖傳給 AI，AI 依頁面上「複製給 AI 的說明」（`prompt()`）的格式產生 `.json`，使用者再匯入。分析檔與角色圖只給使用者，**不可放進程式庫** |
@@ -49,7 +50,7 @@
 
 ## 3. 資料表
 
-`app_admins`（可用名單，角色 owner／editor，只能在 Supabase 後台改）、`app_settings`（設定，以及 `material:` 開頭的素材、`cosplay:` 開頭的製作單、`stage:` 開頭的戲、`stagefile:`／`stagepart:` 開頭的演出檔；讀設定時要指定 key，不要整張讀）、`game_characters`、`game_puzzles`、`game_playtests`、`game_character_puzzle`、`game_playtest_puzzle`、`game_playtest_character`、`costume_records`。圖片在不公開的 `game-images`，用 6 小時有效的網址顯示。
+`app_admins`（可用名單，角色 owner／editor，只能在 Supabase 後台改）、`app_settings`（設定，以及 `material:` 開頭的素材、`pattern:` 開頭的我的版型、`cosplay:` 開頭的製作單、`stage:` 開頭的戲、`stagefile:`／`stagepart:` 開頭的演出檔；讀設定時要指定 key，不要整張讀）、`game_characters`、`game_puzzles`、`game_playtests`、`game_character_puzzle`、`game_playtest_puzzle`、`game_playtest_character`、`costume_records`。圖片在不公開的 `game-images`，用 6 小時有效的網址顯示。
 
 ## 4. 免費版要注意
 
