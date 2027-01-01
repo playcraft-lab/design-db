@@ -35,7 +35,11 @@ window.Materials = (function () {
   // 不管從雲端或備份檔來，都整理成同一種格式
   function clean(id, v) {
     v = v || {};
-    return { id: id, title: str(v.title, 200), url: link(v.url), kind: KINDS.includes(v.kind) ? v.kind : '網頁', use: USES.includes(v.use) ? v.use : '其他',
+    // uses 是全部用途；use 是第一個，舊資料只有 use。used 是「已用在哪裡」，由各資料庫的「待用素材」寫入，這裡只保留和顯示
+    var uses = [...new Set(Array.isArray(v.uses) && v.uses.length ? v.uses : [v.use])].filter(function (u) { return USES.includes(u); });
+    if (!uses.length) uses = ['其他'];
+    return { id: id, title: str(v.title, 200), url: link(v.url), kind: KINDS.includes(v.kind) ? v.kind : '網頁', use: uses[0], uses: uses,
+      used: (Array.isArray(v.used) ? v.used : []).filter(function (x) { return x && x.db; }).map(function (x) { return { db: str(x.db, 20), id: str(x.id, 80), name: str(x.name, 200), kind: str(x.kind, 20), at: Number(x.at) || 0 }; }),
       tags: (Array.isArray(v.tags) ? v.tags : []).map(function (t) { return str(t, 40); }).filter(Boolean), note: str(v.note, 5000),
       images: (Array.isArray(v.images) ? v.images : []).map(String), at: Number(v.at) || 0 };
   }
@@ -48,6 +52,8 @@ window.Materials = (function () {
     return out.filter(function (r) { return r.key.startsWith(PRE); }).map(function (r) { return clean(r.key.slice(PRE.length), r.value); })
       .sort(function (a, b) { return b.at - a.at; });
   }
+  // 剛好在別的資料庫按了「加入」時，存檔前再讀一次，才不會蓋掉使用紀錄
+  async function usedOf(id) { var d = must(await tab().select('value').eq('key', PRE + id)); return d.length ? clean(id, d[0].value).used : []; }
   async function write(m) { var v = Object.assign({}, m); delete v.id; must(await tab().upsert({ key: PRE + m.id, value: v })); }
   async function writeAll(l) { must(await tab().upsert(l.map(function (m) { var v = Object.assign({}, m); delete v.id; return { key: PRE + m.id, value: v }; }))); }
   async function removeAll(l) {
@@ -78,7 +84,7 @@ window.Materials = (function () {
   // 沒有自己的圖片時，YouTube 影片用官方封面
   var cover = function (m) { var y = youtube(m.url); return urls[m.images[0]] || (y ? 'https://i.ytimg.com/vi/' + y + '/hqdefault.jpg' : ''); };
   // 視窗打開時，訊息要放在視窗裡才看得到
-  function toast(t) { clearTimeout(timer); (['view', 'batch'].map($).find(function (d) { return d.open; }) || document.body).append($('toast')); $('toast').textContent = t; $('toast').hidden = false; timer = setTimeout(function () { $('toast').hidden = true; }, 4000); }
+  function toast(t) { clearTimeout(timer); (['view', 'batch', 'edit'].map($).find(function (d) { return d.open; }) || document.body).append($('toast')); $('toast').textContent = t; $('toast').hidden = false; timer = setTimeout(function () { $('toast').hidden = true; }, 4000); }
   function err(t) { $('err').textContent = t || ''; }
   var chips = function (list, on, key) { return list.map(function (o) { return '<button type="button" class="chip" data-' + key + '="' + esc(o) + '" aria-pressed="' + (o === on) + '">' + (esc(o) || '全部') + '</button>'; }).join(''); };
 
@@ -92,14 +98,14 @@ window.Materials = (function () {
   }
   function draw() {
     // 只列出已經有素材的用途，手機上才不會排太長
-    var has = new Set(L.map(function (m) { return m.use; }));
+    var has = new Set(L.flatMap(function (m) { return m.uses; }));
     $('uses').innerHTML = chips([''].concat(USES.filter(function (u) { return has.has(u) || u === fUse; })), fUse, 'use'); $('kinds').innerHTML = chips([''].concat(KINDS), fKind, 'kind');
     var w = q.trim().toLowerCase();
-    var r = L.filter(function (m) { return (!fUse || m.use === fUse) && (!fKind || m.kind === fKind) && (!w || [m.title, m.note, m.url, m.tags.join(' ')].join(' ').toLowerCase().includes(w)); });
+    var r = L.filter(function (m) { return (!fUse || m.uses.includes(fUse)) && (!fKind || m.kind === fKind) && (!w || [m.title, m.note, m.url, m.tags.join(' ')].join(' ').toLowerCase().includes(w)); });
     $('mats').innerHTML = r.map(function (m) {
       var c = cover(m);
       return '<button class="mat" data-id="' + esc(m.id) + '">' + (c ? '<img loading="lazy" referrerpolicy="no-referrer" src="' + esc(c) + '" alt="">' : '<span class="blank">' + esc(host(m.url) || '沒有圖片') + '</span>')
-        + '<strong>' + esc(name(m)) + '</strong><small>' + esc([m.kind, m.use, m.images.length > 1 ? m.images.length + ' 張圖' : ''].filter(Boolean).join('，')) + '</small></button>';
+        + '<strong>' + esc(name(m)) + '</strong><small>' + esc([m.kind, m.uses.join('、'), m.images.length > 1 ? m.images.length + ' 張圖' : ''].filter(Boolean).join('，')) + '</small></button>';
     }).join('') || '<p class="mut">' + (L.length ? '沒有找到。換個字，或按「全部」看看。' : '這裡還是空的。在上面貼一個連結，或選一張圖片試試看。') + '</p>';
   }
 
@@ -109,7 +115,7 @@ window.Materials = (function () {
       if (x.url && !$('fUrl').value) { $('fUrl').value = x.url; guess(); }
       return x.files && addFiles(x.files);
     }
-    form = { old: old || null, pics: old ? old.images.map(function (p) { return { path: p, src: urls[p] || '' }; }) : [], kind: old ? old.kind : '', use: old ? old.use : x.use || last() };
+    form = { old: old || null, pics: old ? old.images.map(function (p) { return { path: p, src: urls[p] || '' }; }) : [], kind: old ? old.kind : '', uses: old ? old.uses.slice() : [x.use || last()] };
     $('fH').textContent = old ? '修改素材' : '收藏素材';
     $('fTitle').value = x.title || ''; $('fUrl').value = x.url || ''; $('fTags').value = (x.tags || []).join(' '); $('fNote').value = x.note || '';
     err(''); guess(); pics();
@@ -123,7 +129,7 @@ window.Materials = (function () {
     $('same').hidden = !same; $('same').textContent = same ? '這個連結之前收藏過了：' + name(same) : '';
     picks();
   }
-  function picks() { $('fKinds').innerHTML = chips(KINDS, form.kind || form.auto, 'k'); $('fUses').innerHTML = chips(USES, form.use, 'u'); }
+  function picks() { $('fKinds').innerHTML = chips(KINDS, form.kind || form.auto, 'k'); $('fUses').innerHTML = USES.map(function (u) { return chips([u], form.uses.includes(u) ? u : '', 'u'); }).join(''); }
   function pics() {
     var y = !form.pics.length && youtube(link($('fUrl').value));
     $('fPics').innerHTML = form.pics.map(function (p, i) { return '<div><img src="' + esc(p.src) + '" alt="第 ' + (i + 1) + ' 張"><button type="button" class="plain" data-x="' + i + '">移除</button></div>'; }).join('')
@@ -158,9 +164,9 @@ window.Materials = (function () {
     try {
       var id = old ? old.id : 'm-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), images = [];
       for (var p of F.pics) { if (p.path) images.push(p.path); else { var n = await put(p.blob, id); fresh.push(n); images.push(n); } }
-      await write(clean(id, { title: $('fTitle').value.trim(), url: url, kind: F.kind || F.auto, use: F.use, tags: [...new Set($('fTags').value.split(/[\s,，、#]+/).filter(Boolean))], note: $('fNote').value.trim(), images: images, at: old ? old.at : Date.now() }));
+      await write(clean(id, { title: $('fTitle').value.trim(), url: url, kind: F.kind || F.auto, uses: F.uses, used: old ? await usedOf(id) : [], tags: [...new Set($('fTags').value.split(/[\s,，、#]+/).filter(Boolean))], note: $('fNote').value.trim(), images: images, at: old ? old.at : Date.now() }));
       if (old) wipe(old.images.filter(function (x) { return !images.includes(x); }));
-      try { localStorage.setItem('materials.use', F.use); } catch (e) { /* 無痕模式 */ }
+      try { localStorage.setItem('materials.use', F.uses[0]); } catch (e) { /* 無痕模式 */ }
       $('edit').close(); toast('存好了');
       await load().catch(function (e) { console.error(e); toast('存好了，但清單沒有更新，請重新整理'); });
     } catch (e) { console.error(e); wipe(fresh); err('沒有存成功，請確認網路後再按一次。'); }
@@ -174,7 +180,8 @@ window.Materials = (function () {
     $('vPics').innerHTML = m.images.length ? m.images.map(function (p, i) { return '<figure><img src="' + esc(urls[p] || '') + '" alt="第 ' + (i + 1) + ' 張"><button class="plain" data-dl="' + i + '">下載這張圖</button></figure>'; }).join('')
       : c ? '<figure><img referrerpolicy="no-referrer" src="' + esc(c) + '" alt="影片封面"></figure>' : '';
     $('vGo').hidden = !m.url; if (m.url) { $('vGo').href = m.url; $('vGo').textContent = m.kind === '影片' ? '看影片' : '打開原本的網頁'; }
-    $('vInfo').textContent = [m.kind, m.use].concat(m.tags.map(function (t) { return '#' + t; }), m.url ? [host(m.url)] : [], m.at ? [new Date(m.at).toLocaleDateString('zh-TW') + ' 收藏'] : []).join('　');
+    $('vInfo').textContent = [m.kind, m.uses.join('、')].concat(m.tags.map(function (t) { return '#' + t; }), m.url ? [host(m.url)] : [], m.at ? [new Date(m.at).toLocaleDateString('zh-TW') + ' 收藏'] : []).join('　');
+    $('vUsed').hidden = !m.used.length; $('vUsed').textContent = '已經用在：' + m.used.map(function (x) { return x.db + (x.name ? '「' + x.name + '」' : ''); }).join('、');
     $('vNote').textContent = m.note; $('vDel').textContent = '刪除'; $('vDel').dataset.sure = ''; $('view').showModal(); $('view').scrollTop = 0;
   }
   async function download(i) {
@@ -200,6 +207,8 @@ window.Materials = (function () {
     var h = location.hash, x;
     if (h.startsWith('#add=')) { try { x = JSON.parse(decodeURIComponent(h.slice(5))); take(String(x.u || ''), null, String(x.t || '').replace(/^\(\d+\)\s*/, '').replace(/ - YouTube$/, '')); } catch (e) { console.error(e); } }
     else if (h.startsWith('#u=')) { x = h.slice(3); try { x = /^https?%3A/i.test(x) || !/^https?:/i.test(x) ? decodeURIComponent(x) : x; } catch (e) { /* 照原樣用 */ } if (!take(x)) toast('沒有收到連結，請在這裡貼上'); }
+    // 從其他資料庫的「待用素材」連過來，直接打開那一筆
+    else if (h.startsWith('#m=')) { x = L.find(function (m) { return m.id === h.slice(3); }); if (x) show(x); else toast('找不到這一筆，可能已經刪除'); }
     else if (h === '#batch') window.Batch.open('links');
     else if (h === '#shots') window.Batch.open('shots');
     else if (h.startsWith('#use=')) { try { x = decodeURIComponent(h.slice(5)); } catch (e) { x = ''; } if (USES.includes(x)) { fUse = x; try { localStorage.setItem('materials.use', x); } catch (e) { /* 無痕模式 */ } draw(); } }
@@ -246,13 +255,17 @@ window.Materials = (function () {
   $('mats').onclick = function (e) { var b = e.target.closest('[data-id]'); if (b) show(L.find(function (m) { return m.id === b.dataset.id; })); };
   $('fUrl').oninput = function () { guess(); pics(); };
   $('fKinds').onclick = function (e) { var b = e.target.closest('[data-k]'); if (b) { form.kind = b.dataset.k; picks(); } };
-  $('fUses').onclick = function (e) { var b = e.target.closest('[data-u]'); if (b) { form.use = b.dataset.u; picks(); } };
+  $('fUses').onclick = function (e) { var b = e.target.closest('[data-u]'); if (!b) return;
+    var u = b.dataset.u, i = form.uses.indexOf(u);
+    if (i < 0) form.uses.push(u); else if (form.uses.length > 1) form.uses.splice(i, 1); else return toast('至少要選一個用途');
+    picks(); [...$('fUses').children].find(function (x) { return x.dataset.u === u; }).focus(); };
   $('fPics').onclick = function (e) { var b = e.target.closest('[data-x]'); if (b) { form.pics.splice(+b.dataset.x, 1); guess(); pics(); } };
   $('editF').onsubmit = function (e) { e.preventDefault(); save(); };
   $('fNo').onclick = function () { $('edit').close(); };
   $('edit').addEventListener('cancel', function (e) { if (busy) e.preventDefault(); });
   $('edit').addEventListener('close', shut);
   $('vNo').onclick = function () { $('view').close(); };
+  $('view').addEventListener('close', function () { if (location.hash.startsWith('#m=')) history.replaceState(null, '', location.pathname); });
   $('vEdit').onclick = function () { open(cur, cur); };
   $('vPics').onclick = function (e) { var b = e.target.closest('[data-dl]'); if (b) download(+b.dataset.dl).catch(function (x) { console.error(x); toast('下載沒有成功，請再試一次'); }); };
   $('vDel').onclick = async function () {
