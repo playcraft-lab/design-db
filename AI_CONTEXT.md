@@ -38,7 +38,7 @@
 | `戲劇表演.html`、`stage.js`、`stage.css` | 戲劇表演：場景圖、字幕、音樂、AI 寫劇本。一齣戲是 `app_settings` 的一列，key 為 `stage:編號`，格式看 `clean()`；場景圖在 `game-images` 的 `stage/`。音樂檔在使用者瀏覽器的 IndexedDB（`stage-music`，名稱不可改），因為圖片空間只收 5 MB 以下的圖片。**做好的演出檔**（含音樂）壓縮後切段存在 `app_settings`：`stagefile:編號` 是說明、`stagepart:編號:段` 是內容，總量上限 200 MB（免費資料庫共 500 MB，超過整個網站可能被暫停服務，不可調高）。匯入演出檔只讀資料（`unpack()`），不可執行或原樣保存別人的 html。字幕直接存成文字（一行一句，寫法看 `stage-player.js` 的 `cues()`），`script()` 負責把整份劇本分場。**網站不會自己寫劇本**：`prompt()` 產生說明，使用者貼給 AI 再貼回來。劇本、圖片、音樂、演出檔**不可放進程式庫** |
 | `stage-player.js` | 演出播放器和操作台。網站播放與下載的演出檔共用同一份，整份會寫進演出檔，所以不可依賴其他檔案、不可連網。演出畫面不套用 80% 縮小 |
 | `looks.js` | 打版頁的 cosplay 角色：讀製作單、提供角色清單，並在 3D 圖旁顯示角色原始圖（`#ref`）。角色部件的按鈕與分組在 `app.js` 的 `cosPick()`；新增 cosplay 版型時，把 id 加進 `GROUPS` 和 `COS` |
-| `manifest.webmanifest`、`sw.js`、`logo.svg`、`logo-*.png` | 讓安卓手機可以安裝素材收藏並出現在「分享」清單。安裝後打開的是首頁。分享可收圖片、.txt、.csv，一次最多 50 個。`sw.js` 只接分享內容，不快取網頁，不可加快取 |
+| `manifest.webmanifest`、`sw.js`、`logo.svg`、`logo-*.png`（遊戲、道具服、cosplay、戲劇四頁的分頁圖示另用 `tab-*.svg`，方便在瀏覽器分辨） | 讓安卓手機可以安裝素材收藏並出現在「分享」清單。安裝後打開的是首頁。分享可收圖片、.txt、.csv，一次最多 50 個。`sw.js` 只接分享內容，不快取網頁，不可加快取 |
 | `cloud-bridge.js` | 打版工具的雲端接頭：提供 `window.claude.use('db'／'user'／'downloads')`，改接 `costume_records` |
 | `設定與備份.html`、`settings.js` | 填寫人與遊戲名稱、備份、還原 |
 | `AI交接紀錄.html`、`handoff.js` | 開工指令，讀改版指南顯示紀錄 |
