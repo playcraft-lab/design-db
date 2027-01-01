@@ -10,7 +10,7 @@
 2. **舊資料完全相容**：不可改名或刪除既有資料表、欄位、瀏覽器儲存名稱（`gamedb.v2`、`costume-` 開頭的項目）。加欄位只能新增，而且程式在欄位不存在時不能壞。
 3. **純前端、零編譯、同層部署**：所有 `.html`、`.js` 放在根目錄，不用 npm 或打包工具。第三方程式庫放在本站的 `lib-*.js`，不從外部網站載入。
 4. **金鑰只放 `config.js`**：只能放專案網址和 `sb_publishable_` 公開金鑰。`sb_secret_`、`service_role`、資料庫密碼絕對不可出現在任何檔案。
-5. **每張資料表都要開保護**：新表一律加進 `資料庫建置.sql` 第 5 節的清單（開 RLS、只給登入者、只放行 `is_app_admin()`）。**絕對不可 `disable row level security`、`grant … to anon`，或把圖片空間改成公開。**
+5. **每張資料表都要開保護**：新表一律加進 `資料庫建置.sql` 第 5 節的清單（開 RLS、只給登入者、只放行 `is_app_admin()`）。**絕對不可 `disable row level security`、`grant … to anon`，或把圖片空間改成公開。** 唯一例外（使用者 2027-01-01 同意）：`遊戲讀取劇本.sql` 的 `active_game_script()`，遊戲不登入只能讀 `gamescriptlive:遊戲代號` 這一列裡的劇本。不可擴大它能讀的範圍，也不可照這個例子再開別的；這一列不可放真實個資。
 6. **不用共用密碼**：每個人用自己的帳號登入，不可在程式裡寫通行碼。
 7. **每頁都要登入檢查**：新頁面用 `<html class="locked">`，依序載入 `config.js`、`lib-supabase.js`、`auth.js`，等 `DB.ready` 之後才讀資料。`登入.html` 是唯一例外。
 8. **安全政策（CSP）**：每頁開頭都有一行 `Content-Security-Policy`，禁止行內程式，所以 JS 要寫在 `.js` 檔，不可用 `onclick="…"`。
@@ -26,7 +26,7 @@
 | `nav.js`、`nav.css` | 全站導覽列，除了登入頁每頁都有，含「登出」。新頁面加進 `nav.js` 的 `PAGES`。各頁自己的分頁（例如打版工具）放在頁面標題旁，不要混在一起 |
 | `登入.html`、`login.js` | 登入 |
 | `auth.js` | 登入檢查、`DB.all()` 分頁讀取、`DB.run()` 執行並丟出錯誤 |
-| `遊戲設計資料庫.html`、`game.js`、`game.css` | 角色、謎題、試玩紀錄的畫面。欄位定義在 `game.js` 的 `const T=`。上方的種類、系列、遊戲篩選四個分頁共用；分類存在 `app_settings` 的 `gamecats`（`{遊戲名稱:{kind,series}}`），在頁面上的「設定分類」修改 |
+| `遊戲設計資料庫.html`、`game.js`、`game.css` | 角色、謎題、試玩紀錄的畫面。欄位定義在 `game.js` 的 `const T=`。一定先選遊戲（`#games` 是遊戲清單），四個分頁只顯示那款遊戲的資料，新增時自動歸到那款；資料的 `game` 是空的就列在「還沒歸到遊戲」。種類、系列存在 `app_settings` 的 `gamecats`（`{遊戲名稱:{kind,series}}`），在「新增遊戲、設定分類」修改 |
 | `game-script.js` | 遊戲設計頁的「劇本」分頁（`#script`、`#script=編號`）：一幕一頁，有台詞、圖片、背景音樂、音效，版本可保存、換回、刪除。全部在 `app_settings`：`gamescript:編號` 是正在修改的內容，`gamescriptver:劇本:版本` 是保存的版本（存好後不再改），`gamesound:`／`gamesoundpart:` 是切段的聲音檔（單檔 10 MB、總量 60 MB，不可隨意調高），格式看 `body()`；圖片在 `game-images` 的 `gamescript/`。**圖片和聲音由各版本共用，只能用 `sweep()` 刪**，它會先確認沒有任何劇本或版本在用。換回版本前一定先自動保存現在的內容。**遊戲還沒有讀取這裡的劇本**，等遊戲那邊的格式定好再接；要讓遊戲不登入就能讀，屬於公開權限，要先問使用者。劇本、圖片、聲音**不可放進程式庫** |
 | `store.js` | 遊戲資料的雲端讀寫、圖片、備份、還原。加欄位要同時改 `COLS`、`T` 和 SQL |
 | `道具服打版資料庫.html`、`app.js`、`data.js`、`engine.js`、`dress.js`、`view3d.js`、`output.js`、`costume.css` | 打版工具：尺寸表、版型公式、3D、PDF／SVG |
@@ -45,6 +45,7 @@
 | `設定與備份.html`、`settings.js` | 填寫人與遊戲名稱、備份、還原 |
 | `AI交接紀錄.html`、`handoff.js` | 開工指令，讀改版指南顯示紀錄 |
 | `資料庫建置.sql`、`加入使用者.sql` | 在 Supabase 的 SQL Editor 執行。第二個檔案裡的 email 只在 Supabase 裡填，不可存回來 |
+| `遊戲讀取劇本.sql` | 讓遊戲讀取使用中的那一份劇本，由使用者自己貼到 Supabase 執行。最後一行是復原方法 |
 | `check-privacy.mjs` | 自動個資檢查 |
 
 打版工具在使用者的 Claude 頁面另有一份。從那邊帶入新版時，只覆蓋打版用的 `.js` 和 `costume.css`（原名 `style.css`，最後要保留 `.locked` 那行），不要覆蓋 `道具服打版資料庫.html` 和 `cloud-bridge.js`。覆蓋後要重新檢查個資。「打版」頁的款式分類（`app.js` 的 `GROUPS`、`costume.css` 的 `.grps`／`.opts`）和電腦 80% 顯示只在這個網站有，帶入新版時要保留；新增款式時把 id 加進 `GROUPS`。`app.js` 裡呼叫 `Photos` 的三處也要保留。cosplay 頁用 `#open=` 帶款式和尺寸過來（`app.js` 的 `incoming()`），以及 `R.arm`（人台手臂角度）、`R.tint`（指定顏色）也要保留。
