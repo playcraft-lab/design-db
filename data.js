@@ -39,5 +39,11 @@ const SOURCES=[
  ['ws','While She Naps 頭部襠片','https://whileshenaps.com/elements-of-soft-toy-design-8-head-gussets/','布偶頭用襠片或分片增加寬度，先用便宜布試做再修'],
  ['wf','WikiFur 布偶裝製作','https://en.wikifur.com/wiki/Fursuit_construction','頭套泡棉底、視窗網、透氣孔、墊體、拉鍊藏法'],
  ['tb','Treasurie 布球版型','https://blog.treasurie.com/fabric-ball-pattern/','球形用六片瓜瓣、縫份 1 cm、返口 5 cm'],
+ ['hj','Sew Guide 羽織外套','https://sewguide.com/haori-jacket-pattern/','直線裁的身片、領條一路接到前緣。尺寸改由身形計算'],
+ ['hd','DRCOS 羽織做法','https://dr-cos.info/fp-haori.html','簡化版羽織的縫製順序：沒有裡布和側邊布片'],
+ ['mp','Minerva 百褶算法','https://minervapatterns.com/blog/drafting-pleats-knife-box-and-inverted','褶子互相貼齊時，布寬約是完成寬的 3 倍'],
+ ['bc','Popverse 靴套做法','https://www.thepopverse.com/cosplay-boot-cover-cosplay-how-to-guide/','照鞋子側面描形、用彈性布，前後接縫後貼到鞋底'],
+ ['hw','HalloweenCostumes 假髮整理','https://www.halloweencostumes.com/blog/p-856-wig-styling-tutorials.aspx','髮網、斜剪、少量多次修剪，合成假髮不能用一般電棒'],
+ ['ef','Kamui Cosplay 泡棉製作','https://www.kamuicosplay.com/2017/10/09/foamcos/','泡棉厚度、強力膠兩面塗、通風與打底'],
  ['ac','Artsy Craft dotcom 貼文','https://www.youtube.com/@Artsycraftdotcom','14 款服裝的款式、分片與看得清楚的尺寸。依貼文截圖改寫成公式，不含原圖']
 ];

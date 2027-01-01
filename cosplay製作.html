@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW" class="locked">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co; worker-src 'self' blob:; manifest-src 'self'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="same-origin">
+<title>cosplay 製作</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="nav.css">
+<link rel="stylesheet" href="cosplay.css">
+</head>
+<body>
+<script src="nav.js"></script>
+<header><h1>cosplay 製作</h1></header>
+<main id="home">
+<section class="card"><h2>新增造型</h2>
+<p class="mut">網站不會自己看圖。把漫畫圖、cosplay 照片或打版圖傳給 AI（例如 Claude），它會分析怎麼做並給你一個檔案，在這裡匯入就會變成製作單。</p>
+<div class="acts"><button id="file">匯入分析檔</button><button id="paste" class="plain">貼上分析內容</button><button id="ask" class="plain">複製給 AI 的說明</button><button id="add" class="plain">自己新增造型</button></div>
+<input id="fileF" type="file" accept=".json,application/json" hidden></section>
+<div id="looks"><p class="mut">讀取中…</p></div>
+</main>
+<main id="one" hidden>
+<div class="acts top"><button id="back" class="plain">回全部造型</button><button id="oEdit" class="plain">改名稱和重點</button><button id="print" class="plain">列印製作單</button><button id="oAsk" class="plain">複製給 AI 的說明</button><button id="oDel" class="del">刪除</button></div>
+<h2 id="oT"></h2>
+<div class="cols"><aside>
+<div id="pics"></div>
+<div class="acts"><button id="pic" class="plain">加圖片</button><button id="fromMat" class="plain">從素材收藏選</button></div><input id="picF" type="file" accept="image/*" multiple hidden>
+<section class="card"><h3>誰要穿</h3><label for="grp">尺寸表</label><select id="grp"></select><label for="size">尺寸</label><select id="size"></select><p class="mut">改了之後，每個部件的紙樣會跟著換尺寸。</p></section>
+</aside><div>
+<p class="prog"><progress id="prog" value="0" max="1" aria-labelledby="progT"></progress><span id="progT"></span></p>
+<p id="oNote" class="card"></p>
+<div id="parts"></div>
+<section class="card" id="more"><h3>加部件</h3><div class="chips" id="presets"></div></section>
+</div></div>
+</main>
+<dialog id="newD" aria-labelledby="nH"><form id="newF" novalidate><h2 id="nH">新增造型</h2><label for="nT">名稱</label><input id="nT" maxlength="100" autocomplete="off" placeholder="例如：魔法師、海盜船長"><p class="mut">請寫角色名稱，不要寫孩子的名字。</p><div class="acts"><button id="nGo">建立</button><button type="button" class="plain" data-close>取消</button></div></form></dialog>
+<dialog id="editD" aria-labelledby="eH"><form id="editF" novalidate><h2 id="eH">改名稱和重點</h2><label for="eT">名稱</label><input id="eT" maxlength="100" autocomplete="off"><label for="eN">整體重點</label><textarea id="eN"></textarea><div class="acts"><button>存起來</button><button type="button" class="plain" data-close>取消</button></div></form></dialog>
+<dialog id="pasteD" aria-labelledby="paH"><h2 id="paH">貼上分析內容</h2><label for="pasteT">AI 給的內容，從第一個大括號到最後一個大括號</label><textarea id="pasteT"></textarea><div class="acts"><button id="pasteGo">匯入</button><button class="plain" data-close>取消</button></div></dialog>
+<dialog id="dup" aria-labelledby="dH"><h2 id="dH">這份造型已經有了</h2><p>「更新」會換成新的分析內容，保留尺寸、圖片和已勾的進度；你自己改過的文字會被換掉。</p><div class="acts"><button id="dupUp">更新這一份</button><button id="dupNew" class="plain">另外存一份</button><button class="plain" data-close>取消</button></div></dialog>
+<dialog id="matD" aria-labelledby="mH"><h2 id="mH">從素材收藏選圖片</h2><div id="matL"></div><div class="acts"><button class="plain" data-close>關閉</button></div></dialog>
+<dialog id="partD" aria-labelledby="pH"><form id="partF" novalidate><h2 id="pH"></h2>
+<label for="pName">名稱</label><input id="pName" maxlength="60" autocomplete="off">
+<div class="two"><div><label for="pKind">分類</label><select id="pKind"></select></div><div><label for="pPat">對應的版型</label><select id="pPat"></select></div></div>
+<label for="pSee">圖上看到</label><textarea id="pSee"></textarea>
+<label for="pGuess">推算、看不清</label><textarea id="pGuess"></textarea>
+<label for="pMat">材料</label><textarea id="pMat"></textarea>
+<label for="pSteps">做法（一行一步）</label><textarea id="pSteps" class="tall"></textarea>
+<label for="pSafe">安全提醒</label><textarea id="pSafe"></textarea>
+<div class="acts"><button>存起來</button><button type="button" class="plain" data-close>取消</button><button type="button" id="pDel" class="del">刪除</button></div></form></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="config.js"></script>
+<script src="lib-supabase.js"></script>
+<script src="auth.js"></script>
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="dress.js"></script>
+<script src="cosplay-patterns.js"></script>
+<script src="materials.js"></script>
+<script src="cosplay.js"></script>
+</body>
+</html>

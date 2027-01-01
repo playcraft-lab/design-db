@@ -1,0 +1,31 @@
+/* cosplay 製作頁，接在 site.css 後面 */
+main{max-width:1200px}h3{font-size:17px;margin:0 0 6px}
+select{width:100%;font:inherit;min-height:44px;padding:8px 10px;border:1px solid #8593a5;border-radius:8px;background:#fff;color:inherit}
+#looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,46%),1fr));gap:14px;margin-top:24px}#looks>p{grid-column:1/-1}
+.look{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;text-align:left;padding:0;background:var(--card);color:var(--ink);border-color:var(--line);border-radius:12px;overflow:hidden}.look:hover{border-color:var(--main)}
+.look img,.blank{width:100%;aspect-ratio:4/3;object-fit:cover;background:#e8eef7}.blank{display:grid;place-items:center;color:var(--mut);font-weight:500}
+.look strong{padding:10px 12px 0;line-height:1.45;overflow-wrap:anywhere}.look small{padding:2px 12px 12px;color:var(--mut);font-weight:400;font-size:14px}
+.top{margin:0 0 18px}.del{background:#fff;color:var(--bad);border-color:var(--bad)}.top .del{margin-left:auto}
+.small{min-height:38px;padding:4px 12px;font-size:15px}
+#oT{font-size:28px;overflow-wrap:anywhere}
+.cols{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+#pics{display:grid;gap:12px}figure{margin:0;display:grid;gap:6px;justify-items:start}figure img{display:block;max-width:100%;max-height:60vh;border-radius:10px}
+aside .card{margin:16px 0 0}
+.prog{display:flex;align-items:center;gap:12px;font-weight:700}progress{flex:1;height:12px;accent-color:var(--ok)}
+#oNote{white-space:pre-line;overflow-wrap:anywhere}
+#parts h2{margin:22px 0 8px}
+.part{display:flex;gap:4px 14px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 16px;margin-bottom:10px}
+.part details{flex:1}.part summary{cursor:pointer;font-weight:700;font-size:17px;padding:10px 0;min-height:44px;overflow-wrap:anywhere}.part.done summary{color:var(--mut);text-decoration:line-through}
+.ck{display:flex;align-items:center;gap:6px;margin:0;min-height:48px;font-weight:500;font-size:14px;color:var(--mut);white-space:nowrap;cursor:pointer}.ck input{width:22px;height:22px;margin:0;accent-color:var(--ok)}
+dl{display:grid;grid-template-columns:7em minmax(0,1fr);gap:8px 12px;margin:0 0 14px}dt{font-weight:700}dt.guess{color:#8a5300}dd{margin:0;white-space:pre-line;overflow-wrap:anywhere}
+.part h3{margin-top:16px}.part ol{margin:0 0 14px;padding-left:1.5em}.part li{margin-bottom:6px;overflow-wrap:anywhere}
+.safe{background:#fdf0ee;border-radius:8px;padding:10px 12px;white-space:pre-line}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{background:#fff;color:var(--ink);border-color:#8593a5;border-radius:99px;padding:6px 16px;font-weight:500}
+#more{margin-top:22px}
+dialog{width:min(640px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow-y:auto;border:0;border-radius:12px;padding:20px;color:var(--ink);background:var(--card)}dialog::backdrop{background:#101828a6}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.tall{min-height:180px}#partD textarea:not(.tall){min-height:68px}
+#matL{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}#matL button{padding:0;border-color:var(--line);background:#e8eef7;overflow:hidden}#matL img{width:100%;height:120px;object-fit:cover;display:block}#matL>p{grid-column:1/-1}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:8px;padding:12px 18px;z-index:9;width:max-content;max-width:calc(100vw - 32px)}
+@media(min-width:900px){main:not(.login){max-width:1500px}.cols{grid-template-columns:360px minmax(0,1fr)}}
+@media(max-width:600px){dl{grid-template-columns:minmax(0,1fr);gap:2px}dd{margin-bottom:8px}.part{padding:6px 12px}.ck span{display:none}}
+@media print{html{zoom:1!important}body{background:#fff}.site,header,.acts,#more,aside .card .mut,.part .small,.part .btn,figure button,#toast{display:none!important}body{font-size:13px}main{padding:0}.cols{display:block}aside{display:grid;grid-template-columns:9cm 5cm;gap:14px;align-items:start;margin-bottom:12px}aside .card{margin:0}#parts h2{break-after:avoid}.part{break-inside:avoid}.part summary{min-height:0;padding:4px 0}.part li,dl{margin-bottom:3px;gap:3px 12px}}

@@ -6,3 +6,4 @@
 .site button{margin-left:auto}
 .site :focus-visible{outline:3px solid #ffd23c;outline-offset:-3px}
 @media(max-width:760px){.site{gap:0;padding:0 4px;font-size:15px}.site a,.site button{flex:1 0 auto;padding:4px 6px}.site button{margin-left:0}.site span{display:none}}
+@media(max-width:389px){.site{padding:0 2px;font-size:14px}.site a,.site button{padding:4px 3px}}

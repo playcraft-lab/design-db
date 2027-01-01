@@ -4,7 +4,7 @@
 window.Materials = (function () {
   'use strict';
   var TABLE = 'app_settings', PRE = 'material:', BUCKET = 'game-images', DIR = 'materials/', MAX = 12;
-  var KINDS = ['影片', '圖片', '網頁'], USES = ['道具服', '遊戲', '其他'];
+  var KINDS = ['影片', '圖片', '網頁'], USES = ['道具服', 'cosplay', '遊戲', '其他'];
   var box = function () { return DB.client.storage.from(BUCKET); };
   var tab = function () { return DB.client.from(TABLE); };
   var must = function (r) { if (r.error) throw r.error; return r.data; };
