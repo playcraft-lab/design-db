@@ -9,6 +9,11 @@ h2{font-size:19px;font-weight:700;margin:0 0 10px}h2.big{font-size:32px;font-wei
 #v-make,.work{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 28px;padding:0 max(3vw,16px) 48px;align-items:start}
 .pick,.stage,.bar{grid-column:1/-1}
 #cats{padding:10px 0 14px}.grps,.opts{display:flex;flex-wrap:wrap}.grps{gap:0 20px;border-bottom:1px solid var(--line);margin-bottom:12px}.opts{gap:8px}
+.pick{position:relative}#peek{position:absolute;z-index:5;pointer-events:none}#peek img{display:block;height:440px;width:auto;max-width:90vw;border:4px solid #fff;border-radius:8px;box-shadow:0 6px 24px #0006}.opts small{margin-left:6px;font-size:13px;opacity:.75}
+#phAdd{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-bottom:14px;font-size:15px;color:var(--mut)}.phMsg{margin:0 0 12px}.phMsg:empty{display:none}.phRow{margin:0 0 20px}
+#tryon{position:absolute;top:10px;right:10px;padding:0;border:3px solid #fff;overflow:hidden;background:#fff}#tryon img{display:block;height:130px;width:auto}
+#lib .pic:has(button){display:flex;gap:10px}#lib .pic button{flex:none;margin:0;padding:0;border:0;overflow:hidden}#lib .pic img{display:block;height:166px;width:auto;max-width:130px;object-fit:cover}
+#big{border:0;border-radius:8px;padding:16px;max-width:94vw;background:var(--bg);color:var(--ink)}#big::backdrop{background:#000a}#bigImg img{display:block;max-width:100%;max-height:75vh;margin-bottom:12px}
 .grps button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:6px 2px;color:var(--mut)}.grps button[aria-pressed=true]{background:none;color:var(--mat);border-bottom-color:var(--mat);font-weight:700}.grps small{margin-left:5px;font-size:13px;font-weight:500}
 button,select,input{font:inherit;color:inherit;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:6px 12px}
 button{cursor:pointer;white-space:nowrap}button:hover{border-color:var(--mat)}button[aria-pressed=true]{background:var(--mat);color:#fff;border-color:var(--mat)}
