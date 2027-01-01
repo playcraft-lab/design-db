@@ -86,4 +86,4 @@ input[type=file]::file-selector-button{font:inherit;color:var(--ink);background:
 }
 .locked body{visibility:hidden}
 /* 電腦寬度預設顯示 80%（像瀏覽器縮放）；高度用 vh 的地方要除以 .8 */
-@media(min-width:900px){html{zoom:.8}.site{zoom:1.25}}
+@media(min-width:900px){html{zoom:.8}}
