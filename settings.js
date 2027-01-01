@@ -27,7 +27,7 @@ DB.ready.then(async function () {
     var f = $('file').files[0]; if (!f) return;
     try {
       parsed = Store.parse(await f.text()); var g = parsed.game;
-      say('m3', '這個檔案有 ' + g.characters.length + ' 個角色、' + g.puzzles.length + ' 個謎題、' + g.playtests.length + ' 筆試玩紀錄、' + parsed.costume.length + ' 筆打版紀錄、' + Object.keys(parsed.photos).length + ' 張試穿照。');
+      say('m3', '這個檔案有 ' + g.characters.length + ' 個角色、' + g.puzzles.length + ' 個謎題、' + g.playtests.length + ' 筆試玩紀錄、' + parsed.costume.length + ' 筆打版紀錄、' + Object.keys(parsed.photos).length + ' 張試穿照、' + parsed.materials.length + ' 筆素材。');
       $('up').disabled = false;
     } catch (x) { say('m3', x instanceof SyntaxError || !x.message ? '備份檔內容不完整，沒有匯入任何資料。' : x.message, true); }
   };
