@@ -26,7 +26,8 @@
 | `nav.js`、`nav.css` | 全站導覽列，除了登入頁每頁都有，含「登出」。新頁面加進 `nav.js` 的 `PAGES`。各頁自己的分頁（例如打版工具）放在頁面標題旁，不要混在一起 |
 | `登入.html`、`login.js` | 登入 |
 | `auth.js` | 登入檢查、`DB.all()` 分頁讀取、`DB.run()` 執行並丟出錯誤 |
-| `遊戲設計資料庫.html`、`game.js`、`game.css` | 角色、謎題、試玩紀錄的畫面。欄位定義在 `game.js` 的 `const T=` |
+| `遊戲設計資料庫.html`、`game.js`、`game.css` | 角色、謎題、試玩紀錄的畫面。欄位定義在 `game.js` 的 `const T=`。上方的種類、系列、遊戲篩選四個分頁共用；分類存在 `app_settings` 的 `gamecats`（`{遊戲名稱:{kind,series}}`），在頁面上的「設定分類」修改 |
+| `game-script.js` | 遊戲設計頁的「劇本」分頁（`#script`、`#script=編號`）：一幕一頁，有台詞、圖片、背景音樂、音效，版本可保存、換回、刪除。全部在 `app_settings`：`gamescript:編號` 是正在修改的內容，`gamescriptver:劇本:版本` 是保存的版本（存好後不再改），`gamesound:`／`gamesoundpart:` 是切段的聲音檔（單檔 10 MB、總量 60 MB，不可隨意調高），格式看 `body()`；圖片在 `game-images` 的 `gamescript/`。**圖片和聲音由各版本共用，只能用 `sweep()` 刪**，它會先確認沒有任何劇本或版本在用。換回版本前一定先自動保存現在的內容。**遊戲還沒有讀取這裡的劇本**，等遊戲那邊的格式定好再接；要讓遊戲不登入就能讀，屬於公開權限，要先問使用者。劇本、圖片、聲音**不可放進程式庫** |
 | `store.js` | 遊戲資料的雲端讀寫、圖片、備份、還原。加欄位要同時改 `COLS`、`T` 和 SQL |
 | `道具服打版資料庫.html`、`app.js`、`data.js`、`engine.js`、`dress.js`、`view3d.js`、`output.js`、`costume.css` | 打版工具：尺寸表、版型公式、3D、PDF／SVG |
 | `sculpt-core.js`、`sculpt-model.js`、`sculpt.js`、`flat-worker.js` | 圖片建模、拆片、展平 |
@@ -50,7 +51,7 @@
 
 ## 3. 資料表
 
-`app_admins`（可用名單，角色 owner／editor，只能在 Supabase 後台改）、`app_settings`（設定，以及 `material:` 開頭的素材、`pattern:` 開頭的我的版型、`cosplay:` 開頭的製作單、`stage:` 開頭的戲、`stagefile:`／`stagepart:` 開頭的演出檔；讀設定時要指定 key，不要整張讀）、`game_characters`、`game_puzzles`、`game_playtests`、`game_character_puzzle`、`game_playtest_puzzle`、`game_playtest_character`、`costume_records`。圖片在不公開的 `game-images`，用 6 小時有效的網址顯示。
+`app_admins`（可用名單，角色 owner／editor，只能在 Supabase 後台改）、`app_settings`（設定 `people`、`games`、`gamecats`，以及 `gamescript:`／`gamescriptver:`／`gamesound:`／`gamesoundpart:` 開頭的遊戲劇本、 `material:` 開頭的素材、`pattern:` 開頭的我的版型、`cosplay:` 開頭的製作單、`stage:` 開頭的戲、`stagefile:`／`stagepart:` 開頭的演出檔；讀設定時要指定 key，不要整張讀）、`game_characters`、`game_puzzles`、`game_playtests`、`game_character_puzzle`、`game_playtest_puzzle`、`game_playtest_character`、`costume_records`。圖片在不公開的 `game-images`，用 6 小時有效的網址顯示。
 
 ## 4. 免費版要注意
 

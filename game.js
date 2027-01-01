@@ -43,6 +43,14 @@ const IN='已在遊戲裡',J=Store.LINKS;
 const opts=x=>typeof x.o==='function'?x.o():x.o;
 const $=i=>document.getElementById(i),KEY='gamedb.v2';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+// 遊戲的種類和系列：{遊戲名稱:{kind,series}}，存在雲端設定 gamecats。scope 是畫面上方選的範圍，四個分頁共用
+let cats={},scope={kind:'',series:'',game:''};
+const catOf=g=>cats[g]||{},SC=window.GameScripts,uniq=a=>[...new Set(a.filter(Boolean))];
+const allGames=()=>uniq([...games,...Object.keys(T).flatMap(t=>D[t].map(r=>r.game)),...SC.games()]);
+const gameOk=g=>(!scope.kind||catOf(g).kind===scope.kind)&&(!scope.series||catOf(g).series===scope.series)&&(!scope.game||g===scope.game);
+const inScope=r=>gameOk(r.game||'');
+const scoped=()=>!!(scope.kind||scope.series||scope.game);
+const pickGame=()=>scoped()?allGames().find(gameOk)||'':games[0]||'';
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 const copyOf=o=>JSON.parse(JSON.stringify(o));
@@ -65,14 +73,21 @@ async function save(back){
 const card=(t,r,row)=>t==='playtests'
  ?`<a class="card" href="#${r.id}" ${r.id===id?'aria-current="true"':''}><div>${tag(r.status)}${r.example?tag('範例','eg'):''}<strong>${esc(r.stuck)}</strong><span>${esc([r.tester,r.device,r.feeling].filter(Boolean).join('，'))}</span></div></a>`
  :`<a class="card ${row?'row':''}" href="#${r.id}" ${r.id===id?'aria-current="true"':''}>${pic(r)}<div><strong>${esc(r.name)}</strong><span>${esc(r[T[t].sub])}</span>${r.status===IN?'':tag(r.status)}</div></a>`;
+// 上方的遊戲分類。種類和系列有設定過才出現，避免一開始就太多格
+function drawScope(){
+ const g=allGames(),sel=(k,l,o)=>o.length||scope[k]?`<label>${l}<select data-scope="${k}"><option value="">全部</option>${uniq([...o,scope[k]]).map(x=>`<option${x===scope[k]?' selected':''}>${esc(x)}</option>`).join('')}</select></label>`:'';
+ $('scope').innerHTML=sel('kind','種類',uniq(g.map(x=>catOf(x).kind)))+sel('series','系列',uniq(g.filter(x=>!scope.kind||catOf(x).kind===scope.kind).map(x=>catOf(x).series)))+sel('game','遊戲',g.filter(x=>gameOk(x)||(!scope.kind||catOf(x).kind===scope.kind)&&(!scope.series||catOf(x).series===scope.series)))+'<button id="setCats">設定分類</button>';
+}
+function drawNav(){
+ $('nav').innerHTML=[...Object.entries(T).map(([k,v])=>[k,v.name,D[k]]),['script','劇本',SC.list()]].map(([k,n,l])=>`<a href="#${k}" ${k===(script===null?tab:'script')?'aria-current="page"':''}>${n}<b>${l.filter(inScope).length}</b></a>`).join('');
+}
 function list(){
  const c=T[tab],all=opts(c.fields.find(x=>x.k===c.filter));
- $('nav').innerHTML=Object.entries(T).map(([k,v])=>`<a href="#${k}" ${k===tab?'aria-current="page"':''}>${v.name}<b>${D[k].length}</b></a>`).join('');
  $('q').placeholder=c.ph;$('new').textContent='新增'+c.one;
  $('filters').innerHTML=['',...all].map(o=>`<button class="chip" data-f="${esc(o)}" aria-pressed="${f===o}">${esc(o)||'全部'}</button>`).join('');
- const w=q.trim().toLowerCase(),rows=D[tab].filter(r=>(!f||r[c.filter]===f)&&(!w||c.fields.some(x=>x.type!=='photo'&&String(r[x.k]||'').toLowerCase().includes(w))));
+ const w=q.trim().toLowerCase(),rows=D[tab].filter(r=>inScope(r)&&(!f||r[c.filter]===f)&&(!w||c.fields.some(x=>x.type!=='photo'&&String(r[x.k]||'').toLowerCase().includes(w))));
  $('list').className=tab==='playtests'?'log':'';
- $('list').innerHTML=rows.map(r=>card(tab,r)).join('')||`<p class="none">${w||f?'沒有找到。換個字，或按「全部」看看。':'這裡還是空的，按「新增'+c.one+'」寫下第一筆。'}</p>`;
+ $('list').innerHTML=rows.map(r=>card(tab,r)).join('')||`<p class="none">${w||f||scoped()&&D[tab].length?'沒有找到。換個字，或把分類改成「全部」看看。':'這裡還是空的，按「新增'+c.one+'」寫下第一筆。'}</p>`;
 }
 function detail(){
  const[t,r]=find(id);if(!r){$('side').innerHTML='';return}
@@ -85,7 +100,7 @@ function detail(){
 const others=t=>Object.keys(T).filter(k=>k!==t&&!(k==='playtests'));
 function openForm(t,r,links,focus){
  const isNew=!r;
- r=r?copyOf(r):{id:T[t].pre+'-'+Date.now().toString(36),by:who,game:games[0]||'',status:opts(T[t].fields.find(x=>x.k==='status'))[0],...(t==='playtests'?{tester:who,played_on:today()}:{})};
+ r=r?copyOf(r):{id:T[t].pre+'-'+Date.now().toString(36),by:who,game:pickGame(),status:opts(T[t].fields.find(x=>x.k==='status'))[0],...(t==='playtests'?{tester:who,played_on:today()}:{})};
  form={t,r,isNew,links:Object.fromEntries(others(t).map(k=>[k,links?.[k]||(isNew?[]:linked(r.id,t,k))]))};
  drawForm(focus);
 }
@@ -103,12 +118,18 @@ function drawForm(focus){
 const shot=()=>pic(form.r,'x')&&pic(form.r,'x')+'<button type="button" id="nopic" style="margin-top:10px">拿掉圖片</button>';
 const draft=()=>form&&put(KEY+'.draft',form);
 const endForm=()=>{form=null;try{localStorage.removeItem(KEY+'.draft')}catch{}document.body.classList.remove('editing')};
+let script=null; // 劇本分頁：null 是不在劇本，'' 是劇本清單，其他是劇本編號
+const X={games:allGames,inScope,pick:pickGame,data:()=>D,toast:t=>toast(t),count:()=>{drawScope();drawNav()}};
 function route(){
  const h=location.hash.slice(1);if(form)endForm();
+ const m=h.match(/^script(?:=([A-Za-z0-9-]+))?$/),was=script;script=m?m[1]||'':null;
+ document.body.classList.toggle('scripting',!!m);$('sc').hidden=!m;
+ if(m){document.body.classList.remove('open');drawScope();drawNav();SC.show(script,X);return}
+ if(was!==null)SC.show(null,X);
  const[t]=find(h);
  if(t){if(t!==tab){q=$('q').value='';f=''}tab=t;id=h}else{if(T[h]&&h!==tab){q=$('q').value='';f='';tab=h}id=null}
- const wide=innerWidth>=900,opened=!!id;if(!id&&wide)id=D[tab][0]?.id||null;
- document.body.classList.toggle('open',opened);list();detail();
+ const wide=innerWidth>=900,opened=!!id;if(!id&&wide)id=D[tab].find(inScope)?.id||null;
+ document.body.classList.toggle('open',opened);drawScope();drawNav();list();detail();
  if(opened){if(!wide)scrollTo(0,0);$('side').querySelector('h2')?.focus({preventScroll:true})}
 }
 const nav=h=>{if(location.hash==='#'+h)route();else location.hash=h};
@@ -116,6 +137,32 @@ function drawPeople(){
  $('people').innerHTML=people.map(p=>`<button data-p="${esc(p)}" aria-pressed="${p===who}">${esc(p)}</button>`).join('');
 }
 $('people').onclick=e=>{const b=e.target.closest('[data-p]');if(b){who=b.dataset.p;put(KEY+'.who',who);drawPeople()}};
+$('scope').onchange=e=>{
+ const k=e.target.dataset.scope;if(!k)return;scope[k]=e.target.value;
+ // 換了種類或系列後，原本選的系列、遊戲不在範圍內就清掉
+ if(k==='kind'&&scope.series&&!allGames().some(g=>catOf(g).kind===scope.kind&&catOf(g).series===scope.series))scope.series='';
+ if(k!=='game'&&scope.game){const g=scope.game;scope.game='';if(gameOk(g))scope.game=g}
+ if(script!==null&&script)nav('script');else if(script!==null)route();else nav(tab);
+ $('scope').querySelector(`[data-scope=${k}]`)?.focus();
+};
+// 設定分類：每款遊戲的種類和系列，也可以新增遊戲
+const catRow=g=>`<div class="cat" data-g="${esc(g)}">${g?`<strong>${esc(g)}</strong>`:'<label>新遊戲的名稱<input data-c="name" maxlength="100" autocomplete="off"></label>'}<label>種類<input data-c="kind" list="kindL" maxlength="40" autocomplete="off" placeholder="例如：解謎" value="${esc(catOf(g).kind)}"></label><label>系列<input data-c="series" list="seriesL" maxlength="40" autocomplete="off" placeholder="沒有就空著" value="${esc(catOf(g).series)}"></label></div>`;
+$('scope').onclick=e=>{
+ if(e.target.id!=='setCats')return;
+ const dl=k=>uniq(allGames().map(g=>catOf(g)[k])).map(x=>`<option value="${esc(x)}">`).join('');
+ $('kindL').innerHTML=dl('kind');$('seriesL').innerHTML=dl('series');$('catM').textContent='';
+ $('cats').innerHTML=allGames().map(catRow).join('')+catRow('');$('catD').showModal();
+};
+$('catMore').onclick=()=>{$('cats').insertAdjacentHTML('beforeend',catRow(''));$('cats').lastElementChild.querySelector('input').focus()};
+$('catF').onsubmit=async e=>{
+ e.preventDefault();const b=$('catF').querySelector('.go'),add=[],set={};
+ for(const r of $('cats').children){const v=k=>r.querySelector(`[data-c=${k}]`)?.value.trim()||'',g=r.dataset.g||v('name');if(!g){if(v('kind')||v('series')){$('catM').textContent='新遊戲還沒有寫名稱。';r.querySelector('input').focus();return}continue}if(!r.dataset.g)add.push(g);if(set[g]&&!r.dataset.g){$('catM').textContent='「'+g+'」已經有了，請換一個名稱。';return}set[g]={kind:v('kind'),series:v('series')}}
+ b.disabled=true;
+ // 先讀最新的設定再改，只動遊戲名稱和分類
+ try{const s=await Store.settings(),g=uniq([...s.games,...add]),c={...s.cats,...set};await Store.saveSettings({games:g,gamecats:c});games=g;cats=c;$('catD').close();for(const k in scope)if(scope[k]&&!allGames().some(x=>k==='game'?x===scope.game:catOf(x)[k]===scope[k]))scope[k]='';route();toast('分類存好了')}
+ catch(x){console.error(x);$('catM').textContent='沒有存成功，請確認網路後再試一次。'}
+ b.disabled=false;
+};
 $('q').oninput=e=>{q=e.target.value;list()};
 $('filters').onclick=e=>{const b=e.target.closest('[data-f]');if(b){f=b.dataset.f;list();$('filters').querySelector('[aria-pressed=true]').focus()}};
 $('new').onclick=()=>openForm(tab);
@@ -149,12 +196,12 @@ $('side').onsubmit=async e=>{
 };
 addEventListener('hashchange',route);
 // 登入確認後才讀雲端；切回這個分頁時重新讀取，避免用到舊資料
-async function load(){const x=await Store.load();D=x.data;people=x.people;games=x.games;if(!people.includes(who))who=people[0];drawPeople()}
+async function load(){const[x]=await Promise.all([Store.load(),SC.load()]);D=x.data;people=x.people;games=x.games;cats=x.cats;if(!people.includes(who))who=people[0];drawPeople()}
 DB.ready.then(async()=>{
  who=get(KEY+'.who','');
  try{await load()}catch(e){console.error(e);$('list').innerHTML='<p class="none">讀不到資料庫，請重新整理。</p>';return}
  const kept=get(KEY+'.draft',null);route();
- if(kept&&T[kept.t]&&kept.r){form=kept;drawForm();toast('接著上次還沒存的內容')}
- document.addEventListener('visibilitychange',async()=>{if(document.hidden||form||busy)return;try{await load();if(!form)route()}catch(e){console.error(e)}});
+ if(script===null&&kept&&T[kept.t]&&kept.r){form=kept;drawForm();toast('接著上次還沒存的內容')}
+ document.addEventListener('visibilitychange',async()=>{if(document.hidden)return void SC.hide();if(form||busy||$('catD').open)return;const ok=()=>!form&&(script===null||SC.idle());if(!ok())return;try{await load();if(ok())route()}catch(e){console.error(e)}});
 });
 }

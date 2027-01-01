@@ -2,7 +2,7 @@
 <html lang="zh-Hant-TW" class="locked">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co; worker-src 'self' blob:; manifest-src 'self'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co; media-src blob:; worker-src 'self' blob:; manifest-src 'self'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="same-origin">
@@ -15,17 +15,22 @@
 <body>
 <script src="nav.js"></script>
 <header><div class="wrap"><h1>遊戲設計資料庫</h1>
-<nav id="nav" aria-label="三類資料"></nav>
+<nav id="nav" aria-label="資料分類"></nav>
 <div class="who" role="group" aria-label="現在是誰在填"><span>現在填的人</span><span id="people"></span></div></div></header>
-<main><div class="wrap">
+<main><div class="wrap" id="scope" role="group" aria-label="遊戲分類"></div><div class="wrap" id="sc" hidden></div><div class="wrap" id="rec">
 <div id="browse"><div class="bar"><input id="q" type="search" aria-label="搜尋" autocomplete="off"><button class="go" id="new"></button></div><div class="chips" id="filters" role="group" aria-label="篩選"></div><div id="list"></div></div>
 <div id="side"></div>
 </div></main>
+<input type="file" id="scF" hidden>
+<dialog id="catD" aria-labelledby="catT"><form id="catF" novalidate><h2 id="catT">設定遊戲分類</h2><p class="none">同一個系列的遊戲，系列寫一樣的名字，就會歸在一起。</p><div id="cats"></div><datalist id="kindL"></datalist><datalist id="seriesL"></datalist><div><button type="button" id="catMore">再加一款遊戲</button></div><p class="err" id="catM" role="alert"></p><div class="acts"><button type="button" data-close>取消</button><button class="go">存起來</button></div></form></dialog>
+<dialog id="newD" aria-labelledby="newT"><form id="newF"><h2 id="newT">新增劇本</h2><div><label for="nG">哪一款遊戲</label><select id="nG"></select></div><div><label for="nT">劇本名稱</label><input id="nT" maxlength="100" autocomplete="off" placeholder="空著也可以"></div><label class="ck" id="nRow"><input type="checkbox" id="nFrom"><span id="nFromT"></span></label><p class="err" id="nM" role="alert"></p><div class="acts"><button type="button" data-close>取消</button><button class="go">建立</button></div></form></dialog>
+<dialog id="verD" aria-labelledby="verT"><div class="top"><h2 id="verT"></h2><span></span><button data-close>關閉</button></div><div id="verB"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <script src="config.js"></script>
 <script src="lib-supabase.js"></script>
 <script src="auth.js"></script>
 <script src="store.js"></script>
+<script src="game-script.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
