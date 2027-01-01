@@ -4,7 +4,7 @@
 window.Materials = (function () {
   'use strict';
   var TABLE = 'app_settings', PRE = 'material:', BUCKET = 'game-images', DIR = 'materials/', MAX = 12;
-  var KINDS = ['影片', '圖片', '網頁'], USES = ['道具服', 'cosplay', '遊戲', '其他'];
+  var KINDS = ['影片', '圖片', '網頁'], USES = ['道具服', 'cosplay', '遊戲', '機器人', 'TRIZ', 'AI新知', '老庄', '全人', '其他'];
   var box = function () { return DB.client.storage.from(BUCKET); };
   var tab = function () { return DB.client.from(TABLE); };
   var must = function (r) { if (r.error) throw r.error; return r.data; };
@@ -49,6 +49,14 @@ window.Materials = (function () {
       .sort(function (a, b) { return b.at - a.at; });
   }
   async function write(m) { var v = Object.assign({}, m); delete v.id; must(await tab().upsert({ key: PRE + m.id, value: v })); }
+  async function writeAll(l) { must(await tab().upsert(l.map(function (m) { var v = Object.assign({}, m); delete v.id; return { key: PRE + m.id, value: v }; }))); }
+  async function removeAll(l) {
+    for (var i = 0; i < l.length; i += 50) {
+      var part = l.slice(i, i + 50);
+      must(await tab().delete().in('key', part.map(function (m) { return PRE + m.id; })));
+      wipe(part.flatMap(function (m) { return m.images; }));
+    }
+  }
   async function put(blob, id) {
     var p = DIR + id + '-' + Math.random().toString(36).slice(2, 10) + '.jpg';
     must(await box().upload(p, blob, { contentType: 'image/jpeg' })); return p;
@@ -57,7 +65,8 @@ window.Materials = (function () {
   function wipe(l) { if (l.length) box().remove(l).then(function (r) { if (r.error) console.error(r.error); }); }
   async function remove(m) { must(await tab().delete().eq('key', PRE + m.id)); wipe(m.images); }
 
-  var api = { all: all, write: write, put: put, get: get, wipe: wipe, clean: clean };
+  var api = { all: all, write: write, put: put, get: get, wipe: wipe, clean: clean,
+    writeAll: writeAll, removeAll: removeAll, link: link, youtube: youtube, isVideo: isVideo, USES: USES };
   var $ = function (i) { return document.getElementById(i); };
   if (!$('mats')) return api; // 設定與備份頁只用上面的雲端功能
 
@@ -69,7 +78,7 @@ window.Materials = (function () {
   // 沒有自己的圖片時，YouTube 影片用官方封面
   var cover = function (m) { var y = youtube(m.url); return urls[m.images[0]] || (y ? 'https://i.ytimg.com/vi/' + y + '/hqdefault.jpg' : ''); };
   // 視窗打開時，訊息要放在視窗裡才看得到
-  function toast(t) { clearTimeout(timer); ($('view').open ? $('view') : document.body).append($('toast')); $('toast').textContent = t; $('toast').hidden = false; timer = setTimeout(function () { $('toast').hidden = true; }, 4000); }
+  function toast(t) { clearTimeout(timer); (['view', 'batch'].map($).find(function (d) { return d.open; }) || document.body).append($('toast')); $('toast').textContent = t; $('toast').hidden = false; timer = setTimeout(function () { $('toast').hidden = true; }, 4000); }
   function err(t) { $('err').textContent = t || ''; }
   var chips = function (list, on, key) { return list.map(function (o) { return '<button type="button" class="chip" data-' + key + '="' + esc(o) + '" aria-pressed="' + (o === on) + '">' + (esc(o) || '全部') + '</button>'; }).join(''); };
 
@@ -82,7 +91,9 @@ window.Materials = (function () {
     L = l; urls = next; signedAt = Date.now(); draw();
   }
   function draw() {
-    $('uses').innerHTML = chips([''].concat(USES), fUse, 'use'); $('kinds').innerHTML = chips([''].concat(KINDS), fKind, 'kind');
+    // 只列出已經有素材的用途，手機上才不會排太長
+    var has = new Set(L.map(function (m) { return m.use; }));
+    $('uses').innerHTML = chips([''].concat(USES.filter(function (u) { return has.has(u) || u === fUse; })), fUse, 'use'); $('kinds').innerHTML = chips([''].concat(KINDS), fKind, 'kind');
     var w = q.trim().toLowerCase();
     var r = L.filter(function (m) { return (!fUse || m.use === fUse) && (!fKind || m.kind === fKind) && (!w || [m.title, m.note, m.url, m.tags.join(' ')].join(' ').toLowerCase().includes(w)); });
     $('mats').innerHTML = r.map(function (m) {
@@ -98,7 +109,7 @@ window.Materials = (function () {
       if (x.url && !$('fUrl').value) { $('fUrl').value = x.url; guess(); }
       return x.files && addFiles(x.files);
     }
-    form = { old: old || null, pics: old ? old.images.map(function (p) { return { path: p, src: urls[p] || '' }; }) : [], kind: old ? old.kind : '', use: old ? old.use : last() };
+    form = { old: old || null, pics: old ? old.images.map(function (p) { return { path: p, src: urls[p] || '' }; }) : [], kind: old ? old.kind : '', use: old ? old.use : x.use || last() };
     $('fH').textContent = old ? '修改素材' : '收藏素材';
     $('fTitle').value = x.title || ''; $('fUrl').value = x.url || ''; $('fTags').value = (x.tags || []).join(' '); $('fNote').value = x.note || '';
     err(''); guess(); pics();
@@ -172,6 +183,13 @@ window.Materials = (function () {
   }
 
   // ── 收進來的各種方式 ──
+  // 文字檔（LINE 聊天記錄、YouTube 清單）和一次很多張圖，交給 batch.js
+  function receive(files, url) {
+    var docs = files.filter(function (f) { return !/^(image|video)\//.test(f.type); }), pic = files.filter(function (f) { return !docs.includes(f); });
+    if (docs.length) return window.Batch.links(docs);
+    if (!form && (pic.length > 1 || $('batch').open)) return window.Batch.shots(pic, url);
+    open({ files: pic, url: url });
+  }
   function take(text, files, title) {
     var u = link(text), rest = String(text || '').replace(/https?:\/\/\S+/g, '').trim();
     if (!u && !(files && files.length)) return false;
@@ -182,24 +200,30 @@ window.Materials = (function () {
     var h = location.hash, x;
     if (h.startsWith('#add=')) { try { x = JSON.parse(decodeURIComponent(h.slice(5))); take(String(x.u || ''), null, String(x.t || '').replace(/^\(\d+\)\s*/, '').replace(/ - YouTube$/, '')); } catch (e) { console.error(e); } }
     else if (h.startsWith('#u=')) { x = h.slice(3); try { x = /^https?%3A/i.test(x) || !/^https?:/i.test(x) ? decodeURIComponent(x) : x; } catch (e) { /* 照原樣用 */ } if (!take(x)) toast('沒有收到連結，請在這裡貼上'); }
+    else if (h === '#batch') window.Batch.open('links');
+    else if (h === '#shots') window.Batch.open('shots');
+    else if (h.startsWith('#use=')) { try { x = decodeURIComponent(h.slice(5)); } catch (e) { x = ''; } if (USES.includes(x)) { fUse = x; try { localStorage.setItem('materials.use', x); } catch (e) { /* 無痕模式 */ } draw(); } }
     else if (h === '#shared') {
       var c = await caches.open('materials-share'), t = await c.match('share/text'), files = [];
       x = t ? await t.json() : { n: 0 };
       for (var i = 0; i < x.n; i++) { var r = await c.match('share/' + i); if (r) files.push(await r.blob()); }
       await caches.delete('materials-share');
-      if (!take([x.text, x.url].filter(Boolean).join(' '), files, x.title)) toast('沒有收到內容，請再分享一次');
+      if (files.length > 1 || files.some(function (f) { return !/^(image|video)\//.test(f.type); })) {
+        receive(files, link([x.text, x.url].filter(Boolean).join(' ')));
+        if (x.more) toast('一次最多分享 50 個，有 ' + x.more + ' 個沒有收到，請再分享一次');
+      } else if (!take([x.text, x.url].filter(Boolean).join(' '), files, x.title)) toast('沒有收到內容，請再分享一次');
     }
   }
   var imgs = function (d) { return [...(d && d.files || [])].filter(function (f) { return /^(image|video)\//.test(f.type); }); };
   document.addEventListener('paste', function (e) {
     var f = imgs(e.clipboardData), typing = e.target.closest && e.target.closest('input,textarea');
-    if (f.length) { e.preventDefault(); open({ files: f }); }
-    else if (!typing && !form && take(e.clipboardData.getData('text/plain'))) e.preventDefault();
+    if (f.length) { e.preventDefault(); receive(f); }
+    else if (!typing && !form && !$('batch').open && take(e.clipboardData.getData('text/plain'))) e.preventDefault();
   });
   document.addEventListener('dragover', function (e) { e.preventDefault(); });
   document.addEventListener('drop', function (e) {
-    e.preventDefault(); var f = imgs(e.dataTransfer), t = e.dataTransfer.getData('text/uri-list') || e.dataTransfer.getData('text/plain');
-    if (f.length) open({ files: f }); else if (!take(t)) toast('這個拖不進來，請改用複製圖片再貼上');
+    e.preventDefault(); var f = [...(e.dataTransfer.files || [])], t = e.dataTransfer.getData('text/uri-list') || e.dataTransfer.getData('text/plain');
+    if (f.length) receive(f); else if (!take(t)) toast('這個拖不進來，請改用複製圖片再貼上');
   });
   $('paste').onclick = async function () {
     try {
@@ -214,7 +238,7 @@ window.Materials = (function () {
   $('quickF').onsubmit = function (e) { e.preventDefault(); if (take($('quick').value)) $('quick').value = ''; else toast('請貼上 https:// 開頭的連結'); };
   $('pick').onclick = function () { $('pickF').click(); };
   $('fAdd').onclick = function () { $('pickF').click(); };
-  $('pickF').onchange = function () { var l = [...this.files]; this.value = ''; if (l.length) open({ files: l }); };
+  $('pickF').onchange = function () { var l = [...this.files]; this.value = ''; if (l.length) receive(l); };
 
   $('q').oninput = function () { q = this.value; draw(); };
   $('uses').onclick = function (e) { var b = e.target.closest('[data-use]'); if (b) { fUse = b.dataset.use; draw(); $('uses').querySelector('[aria-pressed=true]').focus(); } };
@@ -253,9 +277,13 @@ window.Materials = (function () {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function (e) { console.error(e); });
 
   addEventListener('hashchange', function () { incoming().catch(console.error); });
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && signedAt && !form && !$('view').open && Date.now() - signedAt > 6e4) load().catch(console.error); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && signedAt && !form && !$('view').open && !$('batch').open && Date.now() - signedAt > 6e4) load().catch(console.error); });
+  api.ui = { toast: toast, load: load, shrink: shrink, last: last, open: open, list: function () { return L; },
+    remember: function (u) { try { localStorage.setItem('materials.use', u); } catch (e) { /* 無痕模式 */ } } };
   DB.ready.then(async function () {
     try { await load(); } catch (e) { console.error(e); $('mats').innerHTML = '<p class="mut">讀不到素材，請重新整理。</p>'; }
+    // batch.js 排在這個檔案後面，等整頁的程式都載入再處理
+    if (document.readyState === 'loading') await new Promise(function (ok) { document.addEventListener('DOMContentLoaded', ok, { once: true }); });
     await incoming();
   }).catch(console.error);
   return api;

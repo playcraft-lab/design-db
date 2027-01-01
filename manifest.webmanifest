@@ -3,7 +3,7 @@
   "name": "素材收藏",
   "short_name": "素材收藏",
   "lang": "zh-Hant-TW",
-  "start_url": "./素材收藏.html",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f4f6f8",
@@ -16,6 +16,6 @@
     "action": "./share-in",
     "method": "POST",
     "enctype": "multipart/form-data",
-    "params": { "title": "title", "text": "text", "url": "url", "files": [{ "name": "files", "accept": ["image/*"] }] }
+    "params": { "title": "title", "text": "text", "url": "url", "files": [{ "name": "files", "accept": ["image/*", "text/plain", ".txt", "text/csv", ".csv"] }] }
   }
 }

@@ -8,7 +8,7 @@ header nav{display:flex;flex-wrap:wrap;gap:8px}
 main{max-width:960px;margin:auto;padding:24px 16px 64px}
 h2{font-size:20px;margin:0 0 8px}p{margin:0 0 12px}.mut{color:var(--mut);font-size:15px}
 .btn,button,header a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 18px;border-radius:8px;font:inherit;font-weight:700;cursor:pointer;border:1px solid var(--main);background:var(--main);color:#fff;text-decoration:none}
-button.plain{background:#fff;color:var(--main)}button:disabled{opacity:.6;cursor:wait}
+button.plain,.btn.plain{background:#fff;color:var(--main)}button:disabled{opacity:.6;cursor:wait}
 :focus-visible{outline:3px solid #ffb400;outline-offset:2px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:16px}
 .pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-bottom:16px}
@@ -23,3 +23,4 @@ pre{white-space:pre-wrap;background:#eef2f7;border-radius:8px;padding:12px;font:
 .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 /* 電腦預設顯示 80%，和遊戲、道具服頁一樣大；版面寬度換算回原本的寬度。手機維持原大小 */
 @media(min-width:900px){html{zoom:.8}main:not(.login){max-width:1200px}}
+.sec{margin:28px 0 10px}.pick .db{margin:0}
