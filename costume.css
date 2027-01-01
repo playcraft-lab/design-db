@@ -7,8 +7,9 @@ h1{font-size:clamp(24px,3.4vw,34px);font-weight:900;line-height:1.1;margin:0 0 1
 nav{display:flex;gap:4px;overflow-x:auto}nav a{flex:none;color:#fff;text-decoration:none;padding:10px 14px;border-radius:8px 8px 0 0;font-weight:500}nav a[aria-current]{background:var(--bg);color:var(--ink);font-weight:700}
 h2{font-size:19px;font-weight:700;margin:0 0 10px}h2.big{font-size:32px;font-weight:900;line-height:1.1}h3{margin:0 0 6px;font-size:18px}
 #v-make,.work{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 28px;padding:0 max(3vw,16px) 48px;align-items:start}
-.pick,.stage,.bar{grid-column:1/-1}.scroll{display:flex;gap:18px;overflow-x:auto;padding:14px 0}
-.cat{flex:none}.cat b{display:block;font-size:14px;color:var(--mut);font-weight:500;margin-bottom:4px}.cat div{display:flex;gap:6px}
+.pick,.stage,.bar{grid-column:1/-1}
+#cats{padding:10px 0 14px}.grps,.opts{display:flex;flex-wrap:wrap}.grps{gap:0 20px;border-bottom:1px solid var(--line);margin-bottom:12px}.opts{gap:8px}
+.grps button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:6px 2px;color:var(--mut)}.grps button[aria-pressed=true]{background:none;color:var(--mat);border-bottom-color:var(--mat);font-weight:700}.grps small{margin-left:5px;font-size:13px;font-weight:500}
 button,select,input{font:inherit;color:inherit;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:6px 12px}
 button{cursor:pointer;white-space:nowrap}button:hover{border-color:var(--mat)}button[aria-pressed=true]{background:var(--mat);color:#fff;border-color:var(--mat)}
 :focus-visible{outline:3px solid var(--yel);outline-offset:2px}
@@ -50,3 +51,4 @@ main:not(#v-make):not(.work){max-width:1240px;margin:auto;padding:36px max(3vw,1
 .locked body{visibility:hidden}
 /* 電腦寬度預設顯示 80%（像瀏覽器縮放）。只影響螢幕，PDF 和 SVG 由程式用公分計算，不受影響。高度用 vh 的地方要除以 .8 */
 @media(min-width:900px){html{zoom:.8}.pane{height:clamp(420px,calc(62vh/.8),680px)}}
+@media(max-width:640px){.grps{display:grid;grid-template-columns:repeat(2,auto);justify-content:start;gap:0 24px}.grps button{text-align:left;min-height:40px;padding:4px 2px}.opts{gap:6px}.opts button{padding:4px 10px}}

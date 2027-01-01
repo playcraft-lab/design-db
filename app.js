@@ -21,7 +21,10 @@ function calc(keep){M=body();const t=get(S.t);try{R=make(S.t,M,S.p[S.t]||{},+S.s
  $('notes').innerHTML=R.notes.map(s=>`<p>${esc(s)}</p>`).join('')+srcNote(get(S.t),1);pick(R.pieces.some(q=>q.id===sel)?sel:null);
  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function pick(id){sel=id;const q=R&&R.pieces.find(q=>q.id===id);document.querySelectorAll('#v2 .pc').forEach(g=>g.classList.toggle('on',g.dataset.id===id));view&&view.hi(id);$('picked').textContent=q?`${q.no} ${q.name}：${cutText(q)}，${q.bb.w.toFixed(1)} × ${q.bb.h.toFixed(1)} cm`:'點一片版片，左邊的 3D 會標出它的位置'}
-function drawPick(){const C={};T_.forEach(t=>(C[t.cat]=C[t.cat]||[]).push(t));$('cats').innerHTML=Object.entries(C).map(([c,l])=>`<div class="cat"><b>${c}</b><div>${l.map(t=>`<button data-t="${t.id}" aria-pressed="${t.id===S.t}">${t.name}</button>`).join('')}</div></div>`).join('')}
+// 款式分類：新增版型時，把 id 加進對應的一行；沒列到的會自動歸在「其他」
+const GROUPS=[['人穿布偶裝','mascot jumpsuit headgear barrel mitten footcover tail'],['上衣與長衫','tunic vest ac02 ac11 ac14'],['洋裝與裙子','skirt ac01 ac03 ac04 ac06 ac07 ac10'],['褲裝與套裝','pants ac05 ac08 ac09 ac12 ac13'],['長袍、斗篷、帽子','robe cape wizard'],['布偶與自訂造型','plush flat ball free']].map(([n,l])=>[n,l.split(' ')]);
+const groupOf=id=>(GROUPS.find(g=>g[1].includes(id))||['其他'])[0];let grp='';
+function drawPick(){const C=new Map(GROUPS.map(g=>[g[0],[]]));T_.forEach(t=>{const g=groupOf(t.id);if(!C.has(g))C.set(g,[]);C.get(g).push(t)});$('cats').innerHTML=`<div class="grps" role="group" aria-label="款式分類">${[...C].map(([c,l])=>`<button data-g="${c}" aria-pressed="${c===grp}">${c}<small>${l.length}</small></button>`).join('')}</div><div class="opts" role="group" aria-label="${grp}的款式">${C.get(grp).map(t=>`<button data-t="${t.id}" aria-pressed="${t.id===S.t}">${t.name}</button>`).join('')}</div>`}
 function drawWho(){const pl=get(S.t).plush;$('who').hidden=!!pl;$('plushTip').hidden=!pl;$('grp').innerHTML=Object.entries(SIZES).map(([k,v])=>`<button data-g="${k}" aria-pressed="${k===S.g}">${v.label}</button>`).join('');
  const Z=SIZES[S.g];$('size').innerHTML=Z.rows.map(r=>`<option value="${r[0]}">${S.g==='kid'?'身高 '+r[0]:'歐碼 '+r[0]+'（胸 '+r[1]+'）'}</option>`).join('');$('size').value=S.k;$('htL').hidden=S.g==='kid';$('ht').value=S.h[S.g]||Z.defH||'';drawMeas()}
 function drawMeas(){M=body();$('meas').innerHTML=MEAS.filter(m=>S.g==='kid'||m[0]!=='height').map(([k,l,h])=>`<label class="${S.own[k]!=null?'own':est[k]?'est':''}" title="${h}"><span>${l}${est[k]?'<small>（推估）</small>':''}</span><input type="number" inputmode="decimal" step=".5" min="3" max="220" id="m-${k}" value="${M[k]}"></label>`).join('');$('estTip').textContent='虛線框是推估值。量了實際尺寸就直接改，紅框代表你填的數字。'}
@@ -36,9 +39,9 @@ function setProf(i,v){const f=((S.p.free&&S.p.free.prof)||PROF).slice();f[i]=Mat
 let drag=null;$('prof').addEventListener('pointerdown',e=>{const c=e.target.closest('circle');if(c){drag=+c.dataset.i;e.preventDefault()}});addEventListener('pointermove',e=>{if(drag==null)return;const s=$('prof').querySelector('svg'),p=new DOMPoint(e.clientX,e.clientY).matrixTransform(s.getScreenCTM().inverse());setProf(drag,(p.x-100)/82)});addEventListener('pointerup',()=>drag=null);addEventListener('pointercancel',()=>drag=null);
 $('prof').addEventListener('keydown',e=>{const d={ArrowRight:.03,ArrowLeft:-.03}[e.key],c=e.target.dataset.i;if(d&&c){e.preventDefault();const f=(S.p.free&&S.p.free.prof)||PROF;setProf(+c,f[c]+d);$('prof').querySelector(`[data-i="${c}"]`).focus()}});
 let tm=0;const later=()=>{cancelAnimationFrame(tm);tm=requestAnimationFrame(()=>calc(true))};
-function all(){drawPick();drawWho();drawParams();calc()}
+function all(){grp=groupOf(S.t);drawPick();drawWho();drawParams();calc()}
 function choose(t){S.t=t;sel=null;say('');all()}
-$('cats').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){const x=$('cats').scrollLeft;choose(b.dataset.t);$('cats').scrollLeft=x}});
+$('cats').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.g?'g':'t',v=b.dataset[k];if(k==='g'){grp=v;drawPick()}else choose(v);$('cats').querySelector(`[data-${k}="${v}"]`).focus({preventScroll:true})});
 $('grp').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;S.g=b.dataset.g;S.k={kid:110,woman:38,man:50}[S.g];S.own={};drawWho();drawParams();calc()});
 $('size').addEventListener('change',e=>{S.k=+e.target.value;S.own={};drawMeas();drawParams();calc()});
 $('ht').addEventListener('change',e=>{const v=+e.target.value;if(v>=140&&v<=205){S.h[S.g]=v;drawMeas();drawParams();calc()}else{e.target.value=S.h[S.g]||SIZES[S.g].defH;say('成人身高請填 140 到 205。更矮的身材請選「孩童」。')}});
