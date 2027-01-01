@@ -1,6 +1,6 @@
 {
   "id": "./materials",
-  "name": "素材收藏",
+  "name": "我的素材收藏資料庫",
   "short_name": "素材收藏",
   "lang": "zh-Hant-TW",
   "start_url": "./index.html",
@@ -9,8 +9,9 @@
   "background_color": "#f4f6f8",
   "theme_color": "#1f4fa3",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+    { "src": "logo-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "logo-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "logo-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "share_target": {
     "action": "./share-in",

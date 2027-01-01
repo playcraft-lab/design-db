@@ -16,7 +16,7 @@ DB.ready.then(async function () {
     try {
       var b = await Store.backup(), a = document.createElement('a'), d = new Date();
       a.href = URL.createObjectURL(new Blob([JSON.stringify(b.file)], { type: 'application/json' }));
-      a.download = '設計資料庫備份_' + [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(function (n) { return String(n).padStart(2, '0'); }).join('-') + '.json';
+      a.download = '我的素材收藏資料庫備份_' + [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(function (n) { return String(n).padStart(2, '0'); }).join('-') + '.json';
       a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
       say('m2', b.missing ? '已下載，但有 ' + b.missing + ' 張圖片讀不到，沒有包含在備份裡。' : '已下載。', !!b.missing);
     } catch (x) { console.error(x); say('m2', '備份沒有成功，請再試一次。', true); }
