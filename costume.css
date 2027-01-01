@@ -48,3 +48,5 @@ main:not(#v-make):not(.work){max-width:1240px;margin:auto;padding:36px max(3vw,1
 .heat{height:14px;background:linear-gradient(90deg,#d8281c,#fff,#2f6fd0);margin:6px 0 2px}
 @media(max-width:1080px){.wide{grid-column:span 1}}@media(max-width:640px){#v-sculpt{grid-template-columns:minmax(0,1fr)}.g2{grid-template-columns:1fr}#v-sculpt .mat2{height:460px}.work{display:grid}}
 .locked body{visibility:hidden}
+/* 電腦寬度預設顯示 80%（像瀏覽器縮放）。只影響螢幕，PDF 和 SVG 由程式用公分計算，不受影響。高度用 vh 的地方要除以 .8 */
+@media(min-width:900px){html{zoom:.8}.pane{height:clamp(420px,calc(62vh/.8),680px)}}
