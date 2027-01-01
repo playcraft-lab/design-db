@@ -9,9 +9,11 @@
 <title>AI 交接紀錄</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="nav.css">
 </head>
 <body>
-<header><h1>AI 交接紀錄</h1><nav aria-label="網站"><a href="index.html">首頁</a><button data-logout>登出</button></nav></header>
+<script src="nav.js"></script>
+<header><h1>AI 交接紀錄</h1></header>
 <main>
 <section class="card"><h2>換 AI 時，貼這段給它</h2><pre id="start">請接手修改我的「設計資料庫」網站。開工前先同步 GitHub 最新版，依序讀完 AGENTS.md、AI_CONTEXT.md，以及「設計資料庫_共用改版指南.md」最後幾列，再用白話告訴我上次做到哪裡。真實個資（包含我的 email 和姓名）絕對不可寫進任何檔案。改動放在新分支，完成後開審核單讓我合併，不可代為合併。這次要改的是：</pre>
 <div class="acts"><button id="cp">複製開工指令</button></div><p class="msg" id="m" role="status"></p></section>
