@@ -1,6 +1,6 @@
 # AI_CONTEXT.md：設計資料庫 多 AI 協作速查卡
 
-兩個資料庫共用一個網站、一個 Supabase 專案：遊戲設計資料庫、道具服打版資料庫，另有兩邊共用的素材收藏，以及 cosplay 製作單。網頁放在 GitHub Pages，資料放在 Supabase。
+兩個資料庫共用一個網站、一個 Supabase 專案：遊戲設計資料庫、道具服打版資料庫，另有兩邊共用的素材收藏，以及 cosplay 製作單和戲劇表演。網頁放在 GitHub Pages，資料放在 Supabase。
 
 ## 1. 不可違反的鐵則
 
@@ -32,6 +32,8 @@
 | `素材收藏.html`、`materials.js`、`materials.css` | 素材收藏：連結、圖片、標籤、筆記。一筆素材是 `app_settings` 的一列，key 為 `material:編號`，內容格式看 `clean()`；圖片在 `game-images` 的 `materials/`。`#add=`（書籤按鈕）、`#u=`（iPhone 捷徑）、`#shared`（安卓分享）是使用者手機和瀏覽器裡已設定好的入口，**檔名和這三個寫法都不可改**。這頁的 CSP 多放行 `i.ytimg.com`，只用來顯示 YouTube 封面 |
 | `cosplay製作.html`、`cosplay.js`、`cosplay.css` | cosplay 製作單：參考圖、部件（看到的、推算的、材料、做法、安全、對應版型）、進度。一份是 `app_settings` 的一列，key 為 `cosplay:編號`，格式看 `clean()`；圖片在 `game-images` 的 `cosplay/`。**網站不會看圖**：使用者把圖傳給 AI，AI 依頁面上「複製給 AI 的說明」（`prompt()`）的格式產生 `.json`，使用者再匯入。分析檔與角色圖只給使用者，**不可放進程式庫** |
 | `cosplay-patterns.js` | cosplay 版型：羽織、制服外套、百褶裙、襪套／靴套、草履、假髮、刀劍。寫法和 `dress.js` 相同，打版頁與 cosplay 頁都會載入 |
+| `戲劇表演.html`、`stage.js`、`stage.css` | 戲劇表演：場景圖、字幕、音樂、AI 寫劇本。一齣戲是 `app_settings` 的一列，key 為 `stage:編號`，格式看 `clean()`；場景圖在 `game-images` 的 `stage/`。**音樂檔不上傳**，只在使用者瀏覽器的 IndexedDB（`stage-music`，名稱不可改），因為圖片空間只收 5 MB 以下的圖片。字幕直接存成文字（一行一句，寫法看 `stage-player.js` 的 `cues()`），`script()` 負責把整份劇本分場。**網站不會自己寫劇本**：`prompt()` 產生說明，使用者貼給 AI 再貼回來。劇本、圖片、音樂、演出檔**不可放進程式庫** |
+| `stage-player.js` | 演出播放器和操作台。網站播放與下載的演出檔共用同一份，整份會寫進演出檔，所以不可依賴其他檔案、不可連網。演出畫面不套用 80% 縮小 |
 | `looks.js` | 打版頁的 cosplay 角色：讀製作單、提供角色清單，並在 3D 圖旁顯示角色原始圖（`#ref`）。角色部件的按鈕與分組在 `app.js` 的 `cosPick()`；新增 cosplay 版型時，把 id 加進 `GROUPS` 和 `COS` |
 | `manifest.webmanifest`、`sw.js`、`icon-*.png` | 讓安卓手機可以安裝素材收藏並出現在「分享」清單。`sw.js` 只接分享內容，不快取網頁，不可加快取 |
 | `cloud-bridge.js` | 打版工具的雲端接頭：提供 `window.claude.use('db'／'user'／'downloads')`，改接 `costume_records` |
@@ -44,7 +46,7 @@
 
 ## 3. 資料表
 
-`app_admins`（可用名單，角色 owner／editor，只能在 Supabase 後台改）、`app_settings`（設定，以及 `material:` 開頭的素材、`cosplay:` 開頭的製作單；讀設定時要指定 key，不要整張讀）、`game_characters`、`game_puzzles`、`game_playtests`、`game_character_puzzle`、`game_playtest_puzzle`、`game_playtest_character`、`costume_records`。圖片在不公開的 `game-images`，用 6 小時有效的網址顯示。
+`app_admins`（可用名單，角色 owner／editor，只能在 Supabase 後台改）、`app_settings`（設定，以及 `material:` 開頭的素材、`cosplay:` 開頭的製作單、`stage:` 開頭的戲；讀設定時要指定 key，不要整張讀）、`game_characters`、`game_puzzles`、`game_playtests`、`game_character_puzzle`、`game_playtest_puzzle`、`game_playtest_character`、`costume_records`。圖片在不公開的 `game-images`，用 6 小時有效的網址顯示。
 
 ## 4. 免費版要注意
 

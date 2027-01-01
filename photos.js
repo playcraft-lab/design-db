@@ -28,7 +28,7 @@ window.Photos = (function () {
     var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(m, 0, 0, c.width, c.height);
     return new Promise(function (ok, no) { c.toBlob(function (b) { b ? ok(b) : no(new Error('圖片轉檔失敗')); }, 'image/jpeg', 0.88); });
   }
-  async function unzip(file) {
+  async function unzip(file, re) { // re：要取出哪些檔名，沒給就是試穿照的編號檔名
     var buf = await file.arrayBuffer(), v = new DataView(buf), e = buf.byteLength - 22, out = [];
     while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
     if (e < 0) throw new Error('不是 ZIP');
@@ -37,7 +37,7 @@ window.Photos = (function () {
       var how = v.getUint16(p + 10, true), size = v.getUint32(p + 20, true), full = v.getUint32(p + 24, true), len = v.getUint16(p + 28, true), at = v.getUint32(p + 42, true);
       var name = new TextDecoder().decode(new Uint8Array(buf, p + 46, len)).split('/').pop();
       p += 46 + len + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
-      if (!/^\d.*\.(png|jpe?g|webp)$/i.test(name) || full > 2e7 || (how !== 0 && how !== 8)) continue;
+      if (!(re || /^\d.*\.(png|jpe?g|webp)$/i).test(name) || full > 2e7 || (how !== 0 && how !== 8)) continue;
       var from = at + 30 + v.getUint16(at + 26, true) + v.getUint16(at + 28, true), b = new Blob([new Uint8Array(buf, from, size)]);
       if (how === 8) b = await new Response(b.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
       out.push({ name: name, blob: b });
@@ -45,7 +45,7 @@ window.Photos = (function () {
     return out;
   }
 
-  var api = { ids: ids, put: put, get: get, has: function (id) { return !!urls[id]; }, draw: function () {} };
+  var api = { ids: ids, put: put, get: get, unzip: unzip, has: function (id) { return !!urls[id]; }, draw: function () {} };
   var $ = function (i) { return document.getElementById(i); };
   if (!$('cats')) return api; // 設定與備份頁只用上面的雲端功能
 
