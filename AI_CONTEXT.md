@@ -33,7 +33,7 @@
 | `資料庫建置.sql`、`加入使用者.sql` | 在 Supabase 的 SQL Editor 執行。第二個檔案裡的 email 只在 Supabase 裡填，不可存回來 |
 | `check-privacy.mjs` | 自動個資檢查 |
 
-打版工具在使用者的 Claude 頁面另有一份。從那邊帶入新版時，只覆蓋打版用的 `.js` 和 `costume.css`（原名 `style.css`，最後要保留 `.locked` 那行），不要覆蓋 `道具服打版資料庫.html` 和 `cloud-bridge.js`。覆蓋後要重新檢查個資。
+打版工具在使用者的 Claude 頁面另有一份。從那邊帶入新版時，只覆蓋打版用的 `.js` 和 `costume.css`（原名 `style.css`，最後要保留 `.locked` 那行），不要覆蓋 `道具服打版資料庫.html` 和 `cloud-bridge.js`。覆蓋後要重新檢查個資。「打版」頁的款式分類（`app.js` 的 `GROUPS`、`costume.css` 的 `.grps`／`.opts`）和電腦 80% 顯示只在這個網站有，帶入新版時要保留；新增款式時把 id 加進 `GROUPS`。
 
 ## 3. 資料表
 
