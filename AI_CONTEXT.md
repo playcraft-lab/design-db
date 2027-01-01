@@ -32,6 +32,7 @@
 | `素材收藏.html`、`materials.js`、`materials.css` | 素材收藏：連結、圖片、標籤、筆記。一筆素材是 `app_settings` 的一列，key 為 `material:編號`，內容格式看 `clean()`；圖片在 `game-images` 的 `materials/`。`#add=`（書籤按鈕）、`#u=`（iPhone 捷徑）、`#shared`（安卓分享）是使用者手機和瀏覽器裡已設定好的入口，**檔名和這三個寫法都不可改**。這頁的 CSP 多放行 `i.ytimg.com`，只用來顯示 YouTube 封面 |
 | `cosplay製作.html`、`cosplay.js`、`cosplay.css` | cosplay 製作單：參考圖、部件（看到的、推算的、材料、做法、安全、對應版型）、進度。一份是 `app_settings` 的一列，key 為 `cosplay:編號`，格式看 `clean()`；圖片在 `game-images` 的 `cosplay/`。**網站不會看圖**：使用者把圖傳給 AI，AI 依頁面上「複製給 AI 的說明」（`prompt()`）的格式產生 `.json`，使用者再匯入。分析檔與角色圖只給使用者，**不可放進程式庫** |
 | `cosplay-patterns.js` | cosplay 版型：羽織、制服外套、百褶裙、襪套／靴套、草履、假髮、刀劍。寫法和 `dress.js` 相同，打版頁與 cosplay 頁都會載入 |
+| `looks.js` | 打版頁的 cosplay 角色：讀製作單、提供角色清單，並在 3D 圖旁顯示角色原始圖（`#ref`）。角色部件的按鈕與分組在 `app.js` 的 `cosPick()`；新增 cosplay 版型時，把 id 加進 `GROUPS` 和 `COS` |
 | `manifest.webmanifest`、`sw.js`、`icon-*.png` | 讓安卓手機可以安裝素材收藏並出現在「分享」清單。`sw.js` 只接分享內容，不快取網頁，不可加快取 |
 | `cloud-bridge.js` | 打版工具的雲端接頭：提供 `window.claude.use('db'／'user'／'downloads')`，改接 `costume_records` |
 | `設定與備份.html`、`settings.js` | 填寫人與遊戲名稱、備份、還原 |

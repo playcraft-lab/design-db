@@ -41,7 +41,14 @@ window.Cosplay = (function () {
   async function get(p) { return must(await box().download(p)); }
   function wipe(l) { if (l.length) box().remove(l).then(function (r) { if (r.error) console.error(r.error); }); }
 
-  var api = { all: all, write: write, put: put, get: get, wipe: wipe, clean: clean };
+  // 圖片路徑 → 有時效的網址，打版頁顯示角色原圖時用
+  async function links(paths) {
+    var o = {};
+    for (var i = 0; i < paths.length; i += 200) must(await box().createSignedUrls(paths.slice(i, i + 200), 21600)).forEach(function (x) { if (x.signedUrl) o[x.path] = x.signedUrl; });
+    return o;
+  }
+
+  var api = { KINDS: KINDS, links: links, all: all, write: write, put: put, get: get, wipe: wipe, clean: clean };
   var $ = function (i) { return document.getElementById(i); };
   if (!$('looks')) return api; // 設定與備份頁只用上面的雲端功能
 
@@ -64,7 +71,7 @@ window.Cosplay = (function () {
   function toast(t) { clearTimeout(timer); (document.querySelector('dialog[open]') || document.body).append($('toast')); $('toast').textContent = t; $('toast').hidden = false; timer = setTimeout(function () { $('toast').hidden = true; }, 4500); }
 
   async function sign(paths) {
-    for (var i = 0; i < paths.length; i += 200) must(await box().createSignedUrls(paths.slice(i, i + 200), 21600)).forEach(function (x) { if (x.signedUrl) urls[x.path] = x.signedUrl; });
+    Object.assign(urls, await links(paths));
   }
   async function load() {
     var l = await all();
@@ -102,7 +109,7 @@ window.Cosplay = (function () {
         + (r.fabric > 5 ? '。幅寬 150 公分的布約 ' + Math.max(.3, Math.ceil(r.fabric / 10) / 10) + ' 公尺（粗估）' : '') + (foam ? '。泡棉約 ' + Math.ceil(foam * 1.3 / 900) + ' 片（30 × 30 公分，粗估）' : ''); }
     catch (e) { console.error(e); return t.name; }
   }
-  var toPattern = function (c, p) { return '道具服打版資料庫.html#open=' + encodeURIComponent(JSON.stringify({ t: p.pat.t, g: c.g, k: c.k, p: p.pat.p })); };
+  var toPattern = function (c, p) { return '道具服打版資料庫.html#open=' + encodeURIComponent(JSON.stringify({ t: p.pat.t, g: c.g, k: c.k, p: p.pat.p, c: c.id, i: p.id })); };
   function drawOne() {
     var c = cur, open = new Set([...document.querySelectorAll('#parts details[open]')].map(function (d) { return d.dataset.p; })), n = c.parts.filter(function (p) { return p.done; }).length;
     $('oT').textContent = c.title || '沒有名稱'; $('oNote').textContent = c.note; $('oNote').hidden = !c.note;
