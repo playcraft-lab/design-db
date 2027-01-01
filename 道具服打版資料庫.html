@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
 </head><body>
 <script src="nav.js"></script>
-<header><h1>道具服打版資料庫</h1><nav aria-label="打版工具分頁"><a href="#make">打版</a><a href="#sculpt">圖片建模</a><a href="#library">版型庫</a><a href="#sizes">尺寸表</a><a href="#guide">列印與縫製</a></nav></header>
+<header><h1>道具服打版資料庫</h1><nav aria-label="打版工具分頁"><a href="#make">打版</a><a href="#shots">截圖做版型</a><a href="#sculpt">圖片建模</a><a href="#library">版型庫</a><a href="#sizes">尺寸表</a><a href="#guide">列印與縫製</a></nav></header>
 <main id="v-make">
  <section class="pick" aria-label="選版型"><div id="cats"></div><div id="peek" hidden></div><div id="phAdd" hidden><button data-add>匯入試穿照</button><span>選試穿照的 ZIP 或圖片。匯入後，滑鼠移到款式上就會出現照片。</span></div><p class="phMsg tip" role="status"></p></section>
  <section class="stage">
@@ -30,6 +30,11 @@
  <section class="form"><h2>縫合檢查</h2><ul id="checks"></ul><h2>做法</h2><ol id="steps"></ol><div id="notes"></div></section>
  <section class="form save"><h2>我的紀錄</h2><form id="saveF"><label>名稱<input id="saveN" maxlength="40" placeholder="例：小安的熊熊裝"></label><button class="go">存起來</button></form><p class="tip" id="saveT">會存下尺寸和款式，下次點一下就能重新出版。</p><ul id="saved"></ul></section>
 </main>
+<main id="v-shots" hidden><h2 class="big">截圖做版型</h2><p class="lead">把素材收藏裡的版型截圖，變成「版型庫」裡可以打版的版型，附縮圖。網站自己不會看圖，所以中間要請 Claude 看一次。</p>
+<section><h2>1. 選截圖</h2><p class="tip"><span id="shN" aria-live="polite"></span> <button id="shNone">全選或全不選</button></p><div id="shL"></div></section>
+<section><h2>2. 請 AI 分析</h2><p>先下載 PDF，再複製說明。到 Claude 開新對話，把兩樣一起送出。</p><div class="acts"><button id="shPdf" class="go" disabled>下載截圖 PDF</button><button id="shAsk" disabled>複製說明</button></div><p id="shM" class="tip" role="status"></p></section>
+<section><h2>3. 貼上 AI 的回覆</h2><textarea id="shT" aria-label="AI 的回覆" placeholder="把 AI 回覆的整段內容貼在這裡"></textarea><div class="acts"><button id="shRead" class="go">看結果</button></div><p id="shE" role="status"></p></section>
+<section id="shR" hidden><h2>4. 確認後建立</h2><p class="tip">名稱和公式都可以改。版型、原圖和縮圖都確認存好之後，才會刪除素材。</p><div id="shG"></div><label class="ck"><input type="checkbox" id="shDel" checked> 做好後，把素材收藏裡的截圖刪掉（不能復原）</label><div class="acts"><button id="shGo" class="go"></button></div></section></main>
 <main id="v-sculpt" class="work" hidden>
  <section class="pick"><div class="steps" id="scSteps"></div></section>
  <section class="stage">
@@ -40,7 +45,7 @@
  <section class="form wide" id="scA"></section><section class="form wide" id="scB"></section>
  <input type="file" id="scImg" accept="image/*" hidden><input type="file" id="scObj" accept=".obj,.stl" hidden>
 </main>
-<main id="v-library" hidden><h2 class="big">版型庫</h2><p class="lead">每個版型都是一組公式，不是固定尺碼的圖。點「用這個打版」會帶入目前的身材尺寸。</p><input id="q" type="search" placeholder="搜尋：熊、斗篷、褲子…" aria-label="搜尋版型"><p class="phRow"><button data-add>匯入或更換試穿照</button> <span class="phMsg tip"></span></p><div id="lib"></div><h2>公式與做法參考</h2><p class="lead">版型圖是依公開的打版方法重新計算，沒有複製任何人的紙型檔。</p><ul id="src"></ul></main>
+<main id="v-library" hidden><h2 class="big">版型庫</h2><p class="lead">每個版型都是一組公式，不是固定尺碼的圖。點「用這個打版」會帶入目前的身材尺寸。</p><input id="q" type="search" placeholder="搜尋：熊、斗篷、褲子…" aria-label="搜尋版型"><p class="phRow"><button data-add>匯入或更換試穿照</button> <span class="phMsg tip"></span></p><h2>我的版型</h2><div id="mineL"></div><h2>內建版型</h2><div id="lib"></div><h2>公式與做法參考</h2><p class="lead">版型圖是依公開的打版方法重新計算，沒有複製任何人的紙型檔。</p><ul id="src"></ul></main>
 <main id="v-sizes" hidden><h2 class="big">尺寸表</h2><p class="lead">單位是公分，資料來自 OTTOBRE design 的歐洲尺寸表。成人的背長、手臂長、腿長會依實際身高等比縮放。頸圍、頭圍、上臂圍、股上、手長、腳長若表上沒有，就用比例推估，量身後填入最準。</p><div id="tabs"></div></main>
 <main id="v-guide" hidden><h2 class="big">列印與縫製</h2><div class="cols">
 <div><h3>列印</h3><ol><li>下載 PDF，用 Adobe Reader 或瀏覽器開啟。</li><li>列印比例選「實際大小」或 100%。</li><li>先只印第一頁，量校正方格是不是 5 cm。</li><li>方格正確再印全部，依 A1、A2、B1 的編號拼貼。</li><li>影印店大圖輸出選「大圖輸出（一張）」，紙寬 90 cm。</li></ol></div>
@@ -49,12 +54,15 @@
 <div><h3>安全</h3><ul><li>兒童衣帽的頭頸部不要用長繩、綁帶，改用魔鬼氈或按釦。</li><li>三歲以下的布偶不要用釦子、塑膠眼珠等小零件。</li><li>戴頭套時要能看、能呼吸、能自己脫下，並常常休息。</li><li>遠離蠟燭與明火，大量毛布和化纖容易燒起來。</li></ul></div></div>
 <p class="lead">3D 圖的圍度來自紙樣，但它不模擬布料重量和皺摺。第一次做某個版型，請先用便宜的布試縫一件。</p></main>
 <dialog id="big" aria-labelledby="bigT"><h3 id="bigT"></h3><div id="bigImg"></div><button data-close>關閉</button></dialog>
+<dialog id="mineD" aria-labelledby="mineT"><h3 id="mineT"></h3><div id="mineB"></div><div class="acts"><button data-close>關閉</button><button id="mineX"></button></div></dialog>
 <input type="file" id="phFile" accept=".zip,image/png,image/jpeg,image/webp" multiple hidden>
 <script src="config.js"></script>
 <script src="lib-supabase.js"></script>
 <script src="auth.js"></script>
 <script src="cloud-bridge.js"></script>
 <script src="photos.js"></script>
+<script src="materials.js"></script>
+<script src="mypatterns.js"></script>
 <script src="cosplay.js"></script>
 <script src="looks.js"></script>
 <script src="lib-three.js"></script>

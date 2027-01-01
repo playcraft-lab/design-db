@@ -133,10 +133,13 @@ window.Store = (function () {
       for (var cp of c.images) { try { ci.push(await dataUrl(await Cosplay.get(cp))); } catch (e) { miss++; } }
       c.images = ci;
     }
+    // 我的版型（截圖做成的版型）
+    var patterns = await Mine.all();
+    for (var pt of patterns) for (var pk of ['img', 'thumb']) if (pt[pk]) { try { pt[pk] = await dataUrl(await Mine.get(pt[pk])); } catch (e) { pt[pk] = ''; miss++; } }
     // 戲劇表演（音樂檔只在使用者的瀏覽器，不在備份裡）
     var stage = await Shows.all();
     for (var w of stage) for (var sc of w.scenes) if (sc.img) { try { sc.img = await dataUrl(await Shows.get(sc.img)); } catch (e) { sc.img = ''; miss++; } }
-    return { missing: miss, file: { format: 'design-db-backup', version: 1, made_at: new Date().toISOString(), settings: { people: x.people, games: x.games }, game: D, costume: costume, photos: photos, materials: materials, cosplay: cosplay, stage: stage } };
+    return { missing: miss, file: { format: 'design-db-backup', version: 1, made_at: new Date().toISOString(), settings: { people: x.people, games: x.games }, game: D, costume: costume, photos: photos, materials: materials, cosplay: cosplay, stage: stage, patterns: patterns } };
   }
   function parse(text) {
     var f; try { f = JSON.parse(text); } catch (e) { throw new Error('這不是備份檔，請重新選擇。'); }
@@ -170,7 +173,11 @@ window.Store = (function () {
       if (!ID.test(w.id) || (w.scenes || []).some(function (x) { return x.img && !/^data:image\/jpeg;base64,/.test(x.img); })) bad();
       return Shows.clean(w.id, w);
     });
-    return { settings: f.settings || {}, game: D, costume: costume, photos: photos, materials: materials, cosplay: cosplay, stage: stage };
+    var patterns = (f.patterns || []).map(function (x) {
+      if (!ID.test(x.id) || [x.img, x.thumb].some(function (y) { return y && !/^data:image\/jpeg;base64,/.test(y); })) bad();
+      return Mine.clean(x.id, x);
+    });
+    return { settings: f.settings || {}, game: D, costume: costume, photos: photos, materials: materials, cosplay: cosplay, stage: stage, patterns: patterns };
   }
   async function restore(p, step) {
     var cur = (await load()).data, next = JSON.parse(JSON.stringify(cur)), replaced = empty(), n = 0;
@@ -214,6 +221,12 @@ window.Store = (function () {
       for (var sx of w.scenes) sl.push(Object.assign({}, sx, { img: sx.img ? await Shows.put(toBlob(sx.img), w.id) : '' }));
       await Shows.write(Object.assign({}, w, { scenes: sl }));
       Shows.wipe(hadS.get(w.id) || []);
+    }
+    var hadP = new Map((p.patterns.length ? await Mine.all() : []).map(function (x) { return [x.id, [x.img, x.thumb]]; }));
+    for (var mp of p.patterns) {
+      step('匯入版型 ' + mp.title);
+      var np = Object.assign({}, mp); for (var mk of ['img', 'thumb']) np[mk] = mp[mk] ? await Mine.put(toBlob(mp[mk]), mp.id) : '';
+      await Mine.write(np); Mine.wipe(hadP.get(mp.id) || []);
     }
     var s = {};
     ['people', 'games'].forEach(function (k) { if (Array.isArray(p.settings[k]) && p.settings[k].length) s[k] = p.settings[k].map(String); });
