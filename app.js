@@ -1,6 +1,6 @@
 {
 const $=i=>document.getElementById(i),KEY='costume-draft-v1';
-let S={t:'mascot',g:'kid',k:110,h:{},own:{},p:{},sa:1,paper:'A4',body:true};
+let S={t:'mascot',g:'kid',k:110,h:{},own:{},p:{},sa:1,paper:'A4',body:true,look:null,part:null,pp:{}};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 if(!get(S.t))S.t='mascot';if(!SIZES[S.g])S.g='kid';
 const PAL=['#ffd97a','#ff9f8a','#9fd0ff','#ffffff','#f7b8d4','#b8e0d0','#d6c4f5','#ffc48c'];
@@ -9,7 +9,9 @@ const body=()=>{const x=sizeFrom(S.g,+S.k,S.g==='kid'?null:+S.h[S.g]||null);let 
  // 自己填的主要尺寸要先帶入，再重新推估其餘欄位
  for(const k in o)m[k]=o[k];for(const k in x.est)if(o[k]==null)delete m[k];est=fill(m,S.g);return m};
 const sizeName=()=>S.g==='kid'?`孩童 ${S.k} cm`:`${SIZES[S.g].label} ${S.k} 號（身高 ${M.height} cm）`;
-const title=()=>get(S.t).plush?get(S.t).name:`${get(S.t).name}　${sizeName()}`;
+const title=()=>pt()?`${Looks.get(S.look).title}・${pt().name}　${sizeName()}`:get(S.t).plush?get(S.t).name:`${get(S.t).name}　${sizeName()}`;
+// 目前打的是哪個 cosplay 角色的哪個部件；沒有選角色時是 undefined
+const pt=()=>{const c=Looks.get(S.look);return c&&c.parts.find(p=>p.id===S.part&&p.pat&&p.pat.t===S.t)};
 const say=s=>$('msg').textContent=s;
 function calc(keep){M=body();const t=get(S.t);try{R=make(S.t,M,S.p[S.t]||{},+S.sa)}catch(e){console.error(e);say('這組尺寸算不出紙樣，請檢查有沒有填錯數字。');return}
  const ids=[...new Set(R.pieces.map(q=>q.id))],col=Object.fromEntries(ids.map((q,i)=>[q,PAL[i%PAL.length]]));
@@ -20,12 +22,22 @@ function calc(keep){M=body();const t=get(S.t);try{R=make(S.t,M,S.p[S.t]||{},+S.s
  const n=S.paper==='big'?1:tiles(R.pieces,S.paper).T.length+1;$('sum').innerHTML=`${esc(title())}<small>${R.pieces.length} 種版片，共裁 ${R.pieces.reduce((s,q)=>s+q.cut,0)} 片。${S.paper==='big'?'一張大圖':n+' 頁 '+S.paper}。150 cm 幅寬的布約 ${Math.max(.3,Math.ceil(R.fabric/10)/10)} 公尺（粗估）</small>`;
  $('checks').innerHTML=R.checks.map(c=>`<li class="${c.ok?'':'no'}"><span>${c.ok?'✓':'✕'}</span><span>${esc(c.name)}${c.note?'<br>'+esc(c.note):''}</span><span>${c.b===0?c.a+' cm':c.a+(c.min?(c.ok?' ≥ ':' ＜ '):(c.ok?' ＝ ':' ≠ '))+c.b}</span></li>`).join('');
  $('notes').innerHTML=R.notes.map(s=>`<p>${esc(s)}</p>`).join('')+srcNote(get(S.t),1);pick(R.pieces.some(q=>q.id===sel)?sel:null);
+ if(pt())S.pp[S.look+'/'+S.part]=S.p[S.t]||{};
  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function pick(id){sel=id;const q=R&&R.pieces.find(q=>q.id===id);document.querySelectorAll('#v2 .pc').forEach(g=>g.classList.toggle('on',g.dataset.id===id));view&&view.hi(id);$('picked').textContent=q?`${q.no} ${q.name}：${cutText(q)}，${q.bb.w.toFixed(1)} × ${q.bb.h.toFixed(1)} cm`:'點一片版片，左邊的 3D 會標出它的位置'}
 // 款式分類：新增版型時，把 id 加進對應的一行；沒列到的會自動歸在「其他」
 const GROUPS=[['人穿布偶裝','mascot jumpsuit headgear barrel mitten footcover tail'],['上衣與長衫','tunic vest ac02 ac11 ac14'],['洋裝與裙子','skirt ac01 ac03 ac04 ac06 ac07 ac10'],['褲裝與套裝','pants ac05 ac08 ac09 ac12 ac13'],['長袍、斗篷、帽子','robe cape wizard'],['cosplay','haori uniform pleat legwear zori wig sword'],['布偶與自訂造型','plush flat ball free']].map(([n,l])=>[n,l.split(' ')]);
 const groupOf=id=>(GROUPS.find(g=>g[1].includes(id))||['其他'])[0];let grp='';
-function drawPick(){const C=new Map(GROUPS.map(g=>[g[0],[]]));T_.forEach(t=>{const g=groupOf(t.id);if(!C.has(g))C.set(g,[]);C.get(g).push(t)});$('cats').innerHTML=`<div class="grps" role="group" aria-label="款式分類">${[...C].map(([c,l])=>`<button data-g="${c}" aria-pressed="${c===grp}">${c}<small>${l.length}</small></button>`).join('')}</div><div class="opts" role="group" aria-label="${grp}的款式">${C.get(grp).map(t=>`<button data-t="${t.id}" aria-pressed="${t.id===S.t}">${t.name}</button>`).join('')}</div>`;Photos.draw(S.t)}
+function drawPick(){const C=new Map(GROUPS.map(g=>[g[0],[]]));T_.forEach(t=>{const g=groupOf(t.id);if(!C.has(g))C.set(g,[]);C.get(g).push(t)});$('cats').innerHTML=`<div class="grps" role="group" aria-label="款式分類">${[...C].map(([c,l])=>`<button data-g="${c}" aria-pressed="${c===grp}">${c}<small>${l.length}</small></button>`).join('')}</div>${grp==='cosplay'?cosPick(C.get(grp)):`<div class="opts" role="group" aria-label="${grp}的款式">${C.get(grp).map(optBtn).join('')}</div>`}`;Photos.draw(S.t);$('phAdd').classList.toggle('off',grp==='cosplay');Looks.draw(pt()?S.look:null)}
+const optBtn=t=>`<button data-t="${t.id}" aria-pressed="${t.id===S.t&&!pt()}">${grp==='cosplay'?t.name.replace(/（.*）$/,''):t.name}</button>`;
+// cosplay 分類：先選角色看一整套，或看全部款式；兩種都依衣服、假髮、鞋襪、道具分組
+const COS=[['衣服','haori uniform pleat'],['假髮','wig'],['鞋襪','legwear zori'],['道具','sword']],cosRow=(n,h)=>h?`<div class="cosR"><b>${n}</b><div class="opts" role="group" aria-label="${n}">${h}</div></div>`:'';
+function cosPick(all){const c=Looks.get(S.look),L=Looks.list(),top=L.length?`<div class="cosT"><label for="lookS">角色</label><select id="lookS"><option value="">全部款式</option>${L.map(x=>`<option value="${esc(x.id)}"${c===x?' selected':''}>${esc(x.title)}</option>`).join('')}</select>${c?`<a href="cosplay製作.html#c=${esc(c.id)}">看製作單</a>`:''}</div>`:'';
+ if(c)return top+'<div class="cosG">'+Cosplay.KINDS.map(k=>cosRow(k,c.parts.filter(p=>p.kind===k&&p.pat&&get(p.pat.t)).map(p=>`<button data-i="${esc(p.id)}" aria-pressed="${p===pt()}">${esc(p.name)}</button>`).join(''))).join('')+'</div>'+(c.parts.some(p=>!p.pat||!get(p.pat.t))?`<p class="tip">不需要紙樣的部件：${c.parts.filter(p=>!p.pat||!get(p.pat.t)).map(p=>esc(p.name)).join('、')}，做法在製作單裡。</p>`:'');
+ const used=new Set();return top+'<div class="cosG">'+COS.map(([n,l])=>{const t=l.split(' ').map(i=>all.find(t=>t.id===i)).filter(Boolean);t.forEach(x=>used.add(x));return cosRow(n,t.map(optBtn).join(''))}).join('')+cosRow('其他',all.filter(t=>!used.has(t)).map(optBtn).join(''))+'</div>'}
+function choosePart(id){const p=Looks.get(S.look).parts.find(p=>p.id===id);S.part=id;S.t=p.pat.t;S.p[S.t]=S.pp[S.look+'/'+id]||{...p.pat.p};sel=null;say('');all()}
+function chooseLook(id){const c=Looks.get(id);S.look=c?id:'';S.part=null;if(!c){grp='cosplay';drawPick();calc(true);return}
+ if(SIZES[c.g].rows.some(r=>r[0]===c.k)){if(c.g!==S.g||c.k!==+S.k)S.own={};S.g=c.g;S.k=c.k}const p=c.parts.find(p=>p.pat&&get(p.pat.t));if(p)choosePart(p.id);else{grp='cosplay';drawPick()}}
 function drawWho(){const pl=get(S.t).plush;$('who').hidden=!!pl;$('plushTip').hidden=!pl;$('grp').innerHTML=Object.entries(SIZES).map(([k,v])=>`<button data-g="${k}" aria-pressed="${k===S.g}">${v.label}</button>`).join('');
  const Z=SIZES[S.g];$('size').innerHTML=Z.rows.map(r=>`<option value="${r[0]}">${S.g==='kid'?'身高 '+r[0]:'歐碼 '+r[0]+'（胸 '+r[1]+'）'}</option>`).join('');$('size').value=S.k;$('htL').hidden=S.g==='kid';$('ht').value=S.h[S.g]||Z.defH||'';drawMeas()}
 function drawMeas(){M=body();$('meas').innerHTML=MEAS.filter(m=>S.g==='kid'||m[0]!=='height').map(([k,l,h])=>`<label class="${S.own[k]!=null?'own':est[k]?'est':''}" title="${h}"><span>${l}${est[k]?'<small>（推估）</small>':''}</span><input type="number" inputmode="decimal" step=".5" min="3" max="220" id="m-${k}" value="${M[k]}"></label>`).join('');$('estTip').textContent='虛線框是推估值。量了實際尺寸就直接改，紅框代表你填的數字。'}
@@ -40,14 +52,15 @@ function setProf(i,v){const f=((S.p.free&&S.p.free.prof)||PROF).slice();f[i]=Mat
 let drag=null;$('prof').addEventListener('pointerdown',e=>{const c=e.target.closest('circle');if(c){drag=+c.dataset.i;e.preventDefault()}});addEventListener('pointermove',e=>{if(drag==null)return;const s=$('prof').querySelector('svg'),p=new DOMPoint(e.clientX,e.clientY).matrixTransform(s.getScreenCTM().inverse());setProf(drag,(p.x-100)/82)});addEventListener('pointerup',()=>drag=null);addEventListener('pointercancel',()=>drag=null);
 $('prof').addEventListener('keydown',e=>{const d={ArrowRight:.03,ArrowLeft:-.03}[e.key],c=e.target.dataset.i;if(d&&c){e.preventDefault();const f=(S.p.free&&S.p.free.prof)||PROF;setProf(+c,f[c]+d);$('prof').querySelector(`[data-i="${c}"]`).focus()}});
 let tm=0;const later=()=>{cancelAnimationFrame(tm);tm=requestAnimationFrame(()=>calc(true))};
-function all(){grp=groupOf(S.t);drawPick();drawWho();drawParams();calc()}
-function choose(t){S.t=t;sel=null;say('');all()}
-$('cats').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.g?'g':'t',v=b.dataset[k];if(k==='g'){grp=v;drawPick()}else choose(v);$('cats').querySelector(`[data-${k}="${v}"]`).focus({preventScroll:true})});
+function all(){grp=pt()?'cosplay':groupOf(S.t);drawPick();drawWho();drawParams();calc()}
+function choose(t){if(S.part){S.part=null;if(groupOf(t)!=='cosplay')S.look=null}S.t=t;sel=null;say('');all()}
+$('cats').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.g?'g':b.dataset.i?'i':'t',v=b.dataset[k];if(k==='g'){grp=v;if(v==='cosplay'&&S.look==null&&Looks.list()[0])S.look=Looks.list()[0].id;drawPick()}else if(k==='i')choosePart(v);else choose(v);$('cats').querySelector(`[data-${k}="${v}"]`).focus({preventScroll:true})});
+$('cats').addEventListener('change',e=>{if(e.target.id==='lookS'){chooseLook(e.target.value);$('lookS').focus({preventScroll:true})}});
 $('grp').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;S.g=b.dataset.g;S.k={kid:110,woman:38,man:50}[S.g];S.own={};drawWho();drawParams();calc()});
 $('size').addEventListener('change',e=>{S.k=+e.target.value;S.own={};drawMeas();drawParams();calc()});
 $('ht').addEventListener('change',e=>{const v=+e.target.value;if(v>=140&&v<=205){S.h[S.g]=v;drawMeas();drawParams();calc()}else{e.target.value=S.h[S.g]||SIZES[S.g].defH;say('成人身高請填 140 到 205。更矮的身材請選「孩童」。')}});
 $('meas').addEventListener('change',e=>{const k=e.target.id.slice(2),v=+e.target.value,b=sizeFrom(S.g,+S.k,S.h[S.g]).m[k];if(!(v>b*.5&&v<b*1.9)){e.target.value=M[k];say(`${MEAS.find(m=>m[0]===k)[1]}填 ${v||'空白'} 和這個尺碼差太多，請確認單位是公分。`);return}say('');S.own[k]=v;drawMeas();drawParams();calc()});
-$('reset').onclick=()=>{S.own={};drawMeas();drawParams();calc()};$('resetP').onclick=()=>{delete S.p[S.t];drawParams();calc()};
+$('reset').onclick=()=>{S.own={};drawMeas();drawParams();calc()};$('resetP').onclick=()=>{if(pt())S.p[S.t]={...pt().pat.p};else delete S.p[S.t];drawParams();calc()};
 $('params').addEventListener('input',e=>{const[a,k]=[e.target.id[0],e.target.id.slice(2)],q=get(S.t).params.find(q=>q.k===k);if(!q)return;let v=e.target.value;if(!q.opts){if(v===''||a==='p'&&e.target.type==='number'&&(+v<q.min||+v>q.max))return;v=+v;const o=$((a==='p'?'r-':'p-')+k);o.value=v}(S.p[S.t]=S.p[S.t]||{})[k]=v;later()});
 $('params').addEventListener('change',e=>{const k=e.target.id.slice(2),q=get(S.t).params.find(q=>q.k===k);if(q&&!q.opts&&e.target.type==='number'){let v=Math.max(q.min,Math.min(q.max,+e.target.value||q.min));if(/片數|褶數|辮子數|層數/.test(q.label))v=q.min+Math.round((v-q.min)/q.step)*q.step;e.target.value=v;$('r-'+k).value=v;(S.p[S.t]=S.p[S.t]||{})[k]=v;later()}});
 $('v2').addEventListener('click',e=>{const g=e.target.closest('.pc');pick(g?g.dataset.id:null)});$('v2').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const g=e.target.closest('.pc');if(g){e.preventDefault();pick(g.dataset.id)}}});
@@ -69,8 +82,8 @@ let col=null,recs=[];const LS=KEY+'-saved';const lget=()=>{try{return JSON.parse
 function drawSaved(){$('saved').innerHTML=recs.length?recs.map((r,i)=>`<li><button data-l="${i}">${esc(r.name)}</button><button data-d="${i}" aria-label="刪除 ${esc(r.name)}">刪除</button></li>`).join(''):'<li class="tip">還沒有紀錄。</li>'}
 recs=lget();drawSaved();
 Promise.all([use('db'),use('user')]).then(async([d,u])=>{if(!d||!u)return;const id=await u.id();if(!id)return;col=d.collection('data/users/'+id);col.onSnapshot(s=>{recs=s.docs.map(x=>({...x.data(),id:x.id})).filter(r=>r.kind==='draft').sort((a,b)=>b.at-a.at);drawSaved()},()=>{$('saveT').textContent='紀錄暫時讀不到，請重新整理。'})}).catch(()=>{});
-$('saveF').onsubmit=async e=>{e.preventDefault();const r={kind:'draft',name:$('saveN').value.trim()||title(),at:Date.now(),s:JSON.stringify({t:S.t,g:S.g,k:S.k,h:S.h,own:S.own,p:{[S.t]:S.p[S.t]||{}},sa:S.sa})},id='d'+r.at;try{if(col)await col.doc(id).set(r);else{recs=[{...r,id},...recs];localStorage.setItem(LS,JSON.stringify(recs));drawSaved()}$('saveN').value='';$('saveT').textContent=col?'已存到你的帳號。':'已存在這台裝置的瀏覽器。'}catch(x){$('saveT').textContent='沒有存成功，請再試一次。'}};
-let arm=null;$('saved').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.l!=null){const x=JSON.parse(recs[b.dataset.l].s);S={...S,...x,p:{...S.p,...x.p}};$('sa').value=S.sa;all();scrollTo({top:0})}else{const r=recs[b.dataset.d];if(arm!==r.id){arm=r.id;b.textContent='確定刪除';return}arm=null;try{if(col)await col.doc(r.id).delete();else{recs=recs.filter(q=>q!==r);localStorage.setItem(LS,JSON.stringify(recs));drawSaved()}}catch(x){$('saveT').textContent='刪除失敗，請再試一次。'}}});
+$('saveF').onsubmit=async e=>{e.preventDefault();const r={kind:'draft',name:$('saveN').value.trim()||title(),at:Date.now(),s:JSON.stringify({t:S.t,g:S.g,k:S.k,h:S.h,own:S.own,p:{[S.t]:S.p[S.t]||{}},sa:S.sa,look:pt()?S.look:'',part:pt()?S.part:null})},id='d'+r.at;try{if(col)await col.doc(id).set(r);else{recs=[{...r,id},...recs];localStorage.setItem(LS,JSON.stringify(recs));drawSaved()}$('saveN').value='';$('saveT').textContent=col?'已存到你的帳號。':'已存在這台裝置的瀏覽器。'}catch(x){$('saveT').textContent='沒有存成功，請再試一次。'}};
+let arm=null;$('saved').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.l!=null){const x=JSON.parse(recs[b.dataset.l].s);S={...S,look:'',part:null,...x,p:{...S.p,...x.p}};$('sa').value=S.sa;all();scrollTo({top:0})}else{const r=recs[b.dataset.d];if(arm!==r.id){arm=r.id;b.textContent='確定刪除';return}arm=null;try{if(col)await col.doc(r.id).delete();else{recs=recs.filter(q=>q!==r);localStorage.setItem(LS,JSON.stringify(recs));drawSaved()}}catch(x){$('saveT').textContent='刪除失敗，請再試一次。'}}});
 // 版型庫、尺寸表、說明
 function drawLib(){const q=$('q').value.trim(),m=sizeFrom('kid',122).m,src=Object.fromEntries(SOURCES.map(s=>[s[0],s]));const l=T_.filter(t=>!q||(t.name+t.desc+t.cat).includes(q));$('lib').innerHTML=l.map(t=>{const r=make(t.id,m,{},1),L=nest(r.pieces,Math.max(...r.pieces.map(q=>q.bb.w),Math.sqrt(r.pieces.reduce((s,q)=>s+q.bb.w*q.bb.h,0)*2.2)));return`<article><div class="pic"><svg viewBox="0 0 ${L.W} ${L.H}">${L.items.map(({q,x,y},i)=>`<path d="${pd(q.cutp,x,y,1)}" fill="${PAL[i%8]}"/>`).join('')}</svg></div><h3>${t.name}</h3><p>${t.desc}</p><small>${t.cat}，${r.pieces.length} 種版片。可調：${t.params.map(p=>p.label.replace(' %','')).join('、')}</small>${srcNote(t)}<button data-u="${t.id}">用這個打版</button></article>`}).join('')||'<p>找不到，換個字試試，例如「帽」或「熊」。</p>';Photos.draw(S.t)}
 $('q').oninput=drawLib;$('lib').addEventListener('click',e=>{const b=e.target.closest('[data-u]');if(b){choose(b.dataset.u);location.hash='make';route()}});
@@ -78,11 +91,13 @@ $('src').innerHTML=SOURCES.map(s=>`<li><a href="${s[2]}">${s[1]}</a><br>${s[3]}<
 const NM=Object.fromEntries(MEAS);NM.size='歐碼';NM.height='身高';$('tabs').innerHTML=Object.entries(SIZES).map(([g,Z])=>`<h2>${Z.label}${Z.chartH?`（原表身高 ${Z.chartH} cm）`:''}</h2><div class="tw"><table><thead><tr>${Z.cols.map(c=>`<th>${NM[c]}</th>`).join('')}<th></th></tr></thead><tbody>${Z.rows.map(r=>`<tr>${r.map(v=>`<td>${v}</td>`).join('')}<td class="use"><button data-g="${g}" data-k="${r[0]}">套用</button></td></tr>`).join('')}</tbody></table></div>`).join('');
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.g=b.dataset.g;S.k=+b.dataset.k;S.own={};all();location.hash='make';route()}});$('how').innerHTML=MEAS.map(m=>`<li><b>${m[1]}</b>：${m[2]}</li>`).join('');
 let libDone=0;function route(){const h=(location.hash||'#make').slice(1),v=['make','sculpt','library','sizes','guide'].includes(h)?h:'make';for(const x of['make','sculpt','library','sizes','guide'])$('v-'+x).hidden=x!==v;document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));if(v==='library'&&!libDone){libDone=1;drawLib()}}
-// 從 cosplay 頁帶著款式和尺寸過來：#open={"t":款式,"g":尺寸表,"k":尺碼,"p":款式選項}
+// 從 cosplay 頁帶著款式和尺寸過來：#open={"t":款式,"g":尺寸表,"k":尺碼,"p":款式選項,"c":角色編號,"i":部件編號}
 function incoming(){if(!location.hash.startsWith('#open='))return false;try{const x=JSON.parse(decodeURIComponent(location.hash.slice(6))),t=get(x.t);if(t){const g=SIZES[x.g]?x.g:S.g,Z=SIZES[g].rows,k=+x.k,p={};for(const q of t.params){const v=(x.p||{})[q.k];if(v==null)continue;if(q.opts){const o=q.opts.find(o=>String(o[0])===String(v));if(o)p[q.k]=o[0]}else if(isFinite(v))p[q.k]=Math.max(q.min,Math.min(q.max,+v))}
- if(g!==S.g||k!==+S.k)S.own={};S.g=g;S.k=Z.some(r=>r[0]===k)?k:Z.some(r=>r[0]===+S.k)?+S.k:Z[0][0];S.p[t.id]=p;S.t=t.id}}catch(e){console.error(e)}history.replaceState(null,'','#make');return true}
+ if(g!==S.g||k!==+S.k)S.own={};S.g=g;S.k=Z.some(r=>r[0]===k)?k:Z.some(r=>r[0]===+S.k)?+S.k:Z[0][0];S.p[t.id]=p;S.t=t.id;S.look=typeof x.c==='string'?x.c:'';S.part=typeof x.i==='string'?x.i:null;if(S.part)S.pp[S.look+'/'+S.part]=p}}catch(e){console.error(e)}history.replaceState(null,'','#make');return true}
 addEventListener('hashchange',()=>{const n=incoming();route();scrollTo(0,0);if(n){sel=null;all()}});incoming();route();
 try{view=makeView($('v3'),pick)}catch(e){$('v3').innerHTML='<p style="padding:20px;color:#16213a">這台裝置無法顯示 3D，紙樣和列印仍可使用。</p>'}
 all();
+// 角色讀進來後：還沒選過角色、但正在打的款式屬於某個角色，就直接接上，原圖才會出現
+Looks.ready(()=>{if(S.look==null&&groupOf(S.t)==='cosplay')for(const c of Looks.list()){const p=c.parts.find(p=>p.pat&&p.pat.t===S.t);if(p){S.look=c.id;S.part=p.id;break}}if(pt())grp='cosplay';drawPick();calc(true)});
 window._app={save,get S(){return S},get R(){return R},choose,all,calc,meta};
 }
